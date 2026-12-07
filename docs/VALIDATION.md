@@ -22,6 +22,9 @@ official IPSWs:
   replay stopped when that dialog was not completed. An earlier device run
   completed the same reference build stage and booted its SSH RamDisk.
 - The Y/N prompt adapter and firmware extractor have automated tests.
+- The CLI created, mounted and used an APFS sparsebundle on the ExFAT USB
+  disk in a separate test workspace; that test fixture was then detached
+  and removed.
 
 The full guided CLI has not been tested by erasing and reinstalling the
 current device from stock iOS 15.8.8. Doing that would replace the phone's
