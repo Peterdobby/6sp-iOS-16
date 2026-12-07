@@ -51,6 +51,11 @@ The menu offers Prepare, Capture, Build, Install, Tethered boot, and Status.
 Run the same stage again after a failure; completed stages and verified
 artifacts are reused. `./n66ap.sh status` shows progress.
 
+If the Phone icon is absent after Setup Assistant and this phone already has
+a Procursus rootless bootstrap, run `./n66ap.sh register-phone`. It verifies
+the staged app, enters mobile's LaunchServices domain, registers the icon,
+then removes its temporary task. This command does not install Procursus.
+
 ## What the full run does
 
 1. Clones [Plusra1n](https://github.com/drift0x/plusra1n) at commit

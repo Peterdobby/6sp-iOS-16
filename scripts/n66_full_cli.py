@@ -495,6 +495,34 @@ class Flow:
         self.script("n66_boot_installed.py", "boot", "--bundle", str(self.artifacts / "boot"))
         self.save("boot")
         print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
+        print("If the Phone icon is absent after Setup and Procursus is installed, run: ./n66ap.sh register-phone")
+
+    def register_phone(self) -> None:
+        if not self.done("install"):
+            raise RuntimeError("Install the N66AP system before registering the Phone app")
+        self.ensure_engine()
+        tool = shutil.which("idevice_id")
+        info = shutil.which("ideviceinfo")
+        if not tool or not info:
+            raise RuntimeError("libimobiledevice tools are required")
+        matches = []
+        for udid in subprocess.check_output([tool, "-l"], text=True).splitlines():
+            if re.fullmatch(r"[0-9a-fA-F]{40}", udid) is None:
+                continue
+            def value(key: str) -> str:
+                return subprocess.run([info, "-u", udid, "-k", key], capture_output=True,
+                                      text=True, timeout=5).stdout.strip()
+            if (value("ProductType"), value("BuildVersion")) != ("iPhone8,2", "20H392"):
+                continue
+            try:
+                if int(value("UniqueChipID"), 0) == self.expected_ecid():
+                    matches.append(udid)
+            except ValueError:
+                continue
+        if len(matches) != 1:
+            raise RuntimeError("The installed N66AP phone is not uniquely available over USB")
+        self.script("n66_register_phone_app.py", "--udid", matches[0],
+                    "--sshpass", str(self.sshpass()), "--package", str(self.artifacts / "phone"))
 
     def full(self) -> None:
         self.prepare()
@@ -515,7 +543,8 @@ class Flow:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", nargs="?", default="menu",
-                    choices=("menu", "doctor", "prepare", "capture", "build", "install", "boot", "full", "status"))
+                    choices=("menu", "doctor", "prepare", "capture", "build", "install", "boot",
+                             "register-phone", "full", "status"))
     ap.add_argument("--workspace", type=Path, default=ROOT.parent / "n66ap-cli-work")
     ap.add_argument("--engine", type=Path, help="Use an existing pinned Plusra1n source checkout")
     ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
@@ -523,7 +552,8 @@ def main() -> None:
     flow = Flow(args)
     if args.command != "menu":
         getattr(flow, "host_checks" if args.command == "doctor" else
-                "show_status" if args.command == "status" else args.command)()
+                "show_status" if args.command == "status" else
+                "register_phone" if args.command == "register-phone" else args.command)()
         return
     actions = {"1": ("Full build and install from official IPSWs", flow.full),
                "2": ("Check host and official firmware", flow.prepare),
@@ -531,17 +561,18 @@ def main() -> None:
                "4": ("Build N66 images and patches", flow.build),
                "5": ("Install on the phone", flow.install),
                "6": ("Tethered boot", flow.boot),
-               "7": ("Show progress", flow.show_status)}
+               "7": ("Register Phone app (existing Procursus)", flow.register_phone),
+               "8": ("Show progress", flow.show_status)}
     while True:
         print("\nN66AP iOS 16.7.16 installer")
         for key, (title, _) in actions.items():
             print(f"  {key}. {title}")
-        print("  8. Exit")
-        choice = builtins.input("Select 1-8: ").strip()
-        if choice == "8":
+        print("  9. Exit")
+        choice = builtins.input("Select 1-9: ").strip()
+        if choice == "9":
             return
         if choice not in actions:
-            print("Select a number from 1 to 8.")
+            print("Select a number from 1 to 9.")
             continue
         title, action = actions[choice]
         if ask_yes_no(f"Start: {title}?"):

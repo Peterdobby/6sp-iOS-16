@@ -31,6 +31,10 @@ def register(ssh: RamdiskSSH, temporary: Path, package_path: Path) -> None:
         raise RuntimeError("SSH target is not the N66 iPhone")
     if "/dev/disk1s8 on / " not in ssh.command("/sbin/mount"):
         raise RuntimeError("The installed iOS 16 system is not running")
+    tools_ready = ssh.command("if [ -x /var/jb/usr/bin/uicache ] && [ -x /var/jb/usr/bin/su ] "
+                              "&& [ -x /var/jb/usr/bin/launchctl ]; then echo yes; else echo no; fi").strip()
+    if tools_ready != "yes":
+        raise RuntimeError("Procursus is not installed; Phone registration must wait for a supported mobile app cache")
     package = verify(package_path)
     verify_installed(ssh, package, temporary, "/Applications/MobilePhone.app")
 
