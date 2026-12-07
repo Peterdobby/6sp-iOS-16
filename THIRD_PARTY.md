@@ -11,6 +11,14 @@
 - [pyimg4](https://pypi.org/project/pyimg4/) version `0.8.9`, MIT License,
   fetched into a local Python virtual environment for the Mav13 kernel
   graft. It is not vendored here.
+- [python-build-standalone](https://github.com/astral-sh/python-build-standalone)
+  CPython `3.12.16+20261201`, under the Python Software Foundation license.
+  The launcher fetches only the active Mac architecture and checks the
+  archive against `tools/python-runtime.json` when system Python is older
+  than 3.10. The runtime is cached outside this repository.
+- `assets/libn71m_avgestalt.dylib` is a signed build of the MIT-licensed
+  yigitzra1n source in `src/libn71m_avgestalt.m`; its SHA-256 is pinned by
+  the installer. It removes the need for the iPhoneOS SDK at install time.
 - Four Apple IPSWs and one donor kernel are fetched from Apple or supplied
   locally, with pinned checksum checks. Apple firmware is never committed.
 

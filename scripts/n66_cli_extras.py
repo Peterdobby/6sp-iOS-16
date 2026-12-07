@@ -27,6 +27,7 @@ CAMERA_ORIGINAL_SHA256 = "a0516cafe47507e80aabd60402983b7c279cb00d6c1da94303bbde
 SETTINGS_ARTWORK = "System/Library/PrivateFrameworks/Preferences.framework/iconCache@3x.artwork"
 SETTINGS_ARTWORK_SHA256 = "f1b9c991adc8a2a631c6af837516f8bdb966d2c3586d7083c8fb5e9c9d2c4e32"
 DYLIB = "libn71m_avgestalt.dylib"
+DYLIB_SHA256 = "77c978f639e553c0786fd9e07fe4d67744b6e5e0d63dc4861a821b71e2d09e86"
 
 
 def digest(path: Path) -> str:
@@ -103,14 +104,10 @@ def stage(ipsw: Path, d21_dmg: Path, stock_dmg: Path, output: Path) -> None:
                 subprocess.run(["hdiutil", "detach", str(mount)], check=True,
                                stdout=subprocess.DEVNULL)
         dylib = tmp / DYLIB
-        sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"],
-                                      text=True).strip()
-        subprocess.run(["clang", "-isysroot", sdk, "-target", "arm64-apple-ios15.0",
-                        "-O2", "-Wall", "-Wextra", "-dynamiclib", "-framework", "Foundation",
-                        "-install_name", "/usr/lib/" + DYLIB,
-                        str(ROOT / "src/libn71m_avgestalt.m"), "-o", str(dylib)], check=True)
-        subprocess.run(["codesign", "-f", "-s", "-", str(dylib)], check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        shutil.copyfile(ROOT / "assets" / DYLIB, dylib)
+        if digest(dylib) != DYLIB_SHA256:
+            raise ValueError("Bundled Camera capability helper changed")
+        subprocess.run(["codesign", "-v", "--strict", str(dylib)], check=True)
         patched = tmp / "Camera.patched"
         subprocess.run([sys.executable, str(ROOT / "scripts/inject_dylib.py"),
                         str(tmp / "Camera.original"), "/usr/lib/" + DYLIB, str(patched)], check=True)
@@ -164,6 +161,8 @@ def verify(package: Path) -> dict:
             raise ValueError(f"Camera candidate changed: {name}")
     if data["camera_original_sha256"] != CAMERA_ORIGINAL_SHA256:
         raise ValueError("Original Camera executable hash changed")
+    if data["dylib_sha256"] != DYLIB_SHA256:
+        raise ValueError("Bundled Camera capability helper hash changed")
     return data
 
 

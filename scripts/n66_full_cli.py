@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""English Y/N guided build, install and tethered boot for iPhone 6s Plus N66AP."""
+"""Build, install and tether-boot iOS 16.7.16 on iPhone 6s Plus N66AP."""
 
 from __future__ import annotations
 
 import argparse
 import builtins
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 import hashlib
+import io
 import json
 import os
 import platform
@@ -211,7 +212,19 @@ class Flow:
         confirm.confirm_action.__defaults__ = (user_confirmation,)
         builtins.input = adapted_input
         try:
-            result = main(["--project", str(self.engine), "--target", TARGET, *command])
+            if command == ("doctor",):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    result = main(["--project", str(self.engine), "--target", TARGET, *command])
+                for line in output.getvalue().splitlines():
+                    if "xcrun / Xcode iPhoneOS SDK required for kernel helper compilation" in line:
+                        print("OK: pinned kernel helper objects; full Xcode is not required")
+                    elif "Optional AssistiveTouch dependency" in line or line.startswith("Install/update with: brew install libimobiledevice"):
+                        continue
+                    else:
+                        print(line)
+            else:
+                result = main(["--project", str(self.engine), "--target", TARGET, *command])
         finally:
             builtins.input = real_input
             confirm.confirm_preconditions.__defaults__ = old_pre
@@ -309,20 +322,18 @@ class Flow:
         return self._images
 
     def host_checks(self) -> None:
-        required = ["git", "curl", "hdiutil", "diskutil", "ioreg", "clang", "codesign", "xcrun",
+        required = ["git", "curl", "hdiutil", "diskutil", "ioreg", "clang", "codesign",
                     "idevice_id", "ideviceinfo"]
         missing = [name for name in required if not shutil.which(name)]
         if missing:
             raise RuntimeError("Missing macOS tools: " + ", ".join(missing))
-        subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"],
-                       capture_output=True, text=True, check=True)
         free = shutil.disk_usage(self.workspace).free
         required = 45 if self.firmware_dir else 60
         if free < required * 1024**3:
             raise RuntimeError(f"At least {required} GiB of free APFS workspace is required at the start")
         self.ensure_engine()
         self.engine_command("doctor")
-        print("[+] Host, SDK, workspace and pinned build engine are ready.")
+        print("[+] Host tools, workspace and pinned build engine are ready.")
 
     def prepare(self) -> None:
         if self.done("prepare"):

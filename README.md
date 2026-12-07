@@ -1,10 +1,8 @@
-# 6sp-iOS-16
+# iOS 16.7.16 for iPhone 6s Plus
 
-An experimental, English-only command-line installer for iOS 16.7.16
-(20H392) on the **Samsung A9 iPhone 6s Plus** (`iPhone8,2`, `N66AP`). It
-rebuilds the port from verified official IPSWs, captures the phone's own
-SEP and signing ticket, installs to `disk1s8`, and performs tethered boots.
-Every continue/cancel prompt uses **Y/N**.
+A command-line builder and tethered installer for iOS 16.7.16 (20H392) on
+the **Samsung A9 iPhone 6s Plus** (`iPhone8,2`, `N66AP`). It uses verified
+official IPSWs and captures the phone's own SEP and signing ticket.
 
 ```sh
 git clone https://github.com/Peterdobby/6sp-iOS-16.git
@@ -20,6 +18,7 @@ For four locally downloaded official IPSWs:
 
 See the [complete CLI guide](docs/N66AP_FULL_CLI.md) for requirements,
 stage-by-stage use, DFU steps, resume behavior, and limitations.
+Continue/cancel prompts accept Y or N.
 
 ## Source and credit
 

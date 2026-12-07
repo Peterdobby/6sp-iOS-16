@@ -22,6 +22,14 @@ official IPSWs:
   replay stopped when that dialog was not completed. An earlier device run
   completed the same reference build stage and booted its SSH RamDisk.
 - The Y/N prompt adapter and firmware extractor have automated tests.
+- The Command Line Tools-only path was checked on the current Intel Mac;
+  the stated older macOS and Apple Silicon host versions were not exercised.
+- With Xcode excluded through `DEVELOPER_DIR`, the standalone Python runtime
+  bootstrapped the CLI, created a virtual environment and installed the
+  pinned `pyimg4` package. A fresh N66 kernel chain rebuilt through NT7 and
+  produced the pinned baseline IM4P. The Camera/Plus resource package and
+  N66 Telephony patch also built with only the Command Line Tools and the
+  bundled signed helper.
 - The CLI created, mounted and used an APFS sparsebundle on the ExFAT USB
   disk in a separate test workspace; that test fixture was then detached
   and removed.

@@ -1,4 +1,4 @@
-# N66AP iOS 16.7.16 interactive CLI
+# iOS 16.7.16 for iPhone 6s Plus
 
 `n66ap.sh` builds and installs the iOS 16.7.16 (20H392) port for the Samsung
 A9 iPhone 6s Plus (`iPhone8,2`, `N66AP`). It starts from official IPSWs and
@@ -6,14 +6,19 @@ captures the target phone's own SEP firmware and signing ticket. Every
 continue/cancel prompt accepts **Y** or **N**. macOS may separately ask for
 an administrator password when building a root-owned SSH RamDisk.
 
-This is an experimental, tethered port. It is for **N66AP only**; N66mAP
-(TSMC) has a different kernel target. A computer-assisted DFU boot is required
-after every power loss or restart.
+This installer targets **N66AP only**; N66mAP (TSMC) has a different kernel
+target. A computer-assisted DFU boot is required after every power loss or
+restart. Current functional limits are listed below.
 
 ## Requirements
 
-- macOS 14 or newer, Python 3.10+, Xcode with the iPhoneOS SDK, Git, curl,
+- macOS 10.15 or newer on Intel, or macOS 11 or newer on Apple Silicon;
+  Apple's Command Line Tools (`xcode-select --install`), Git, curl,
   `idevice_id` and `ideviceinfo` (`brew install libimobiledevice`).
+  Full Xcode and an iPhoneOS SDK are not required. If the installed Python
+  is too old, the launcher fetches a checksum-verified standalone Python
+  automatically. On Apple Silicon, install Rosetta 2 if a bundled Intel-only
+  tool requests it (`softwareupdate --install-rosetta`).
 - A USB-A-to-Lightning connection and a phone freshly restored to stock
   iOS 15.8.8 (19H422), activated, with no passcode or important data.
 - At least 45 GiB free in an APFS workspace when all four IPSWs are supplied,
