@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""English Y/N guided build, install and tethered boot for iPhone 6s Plus N66AP."""
+
+from __future__ import annotations
+
+import argparse
+import builtins
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+import platform
+import plistlib
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+TARGET = "n66ap-20H392"
+ENGINE_URL = "https://github.com/drift0x/plusra1n.git"
+ENGINE_COMMIT = "e7445866a07d06470c9c1cc85aa1c8f2401da493"
+D21_NAME = "iPhone_5.5_P3_16.7.16_20H392_Restore.ipsw"
+D21_SHA1 = "4df8ecb5b3db4c0d64ab3c910657ab5520fb9379"
+D21_URL = ("https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-76738/"
+           "B6C604B4-548E-401F-BBFF-916E3FFDF235/" + D21_NAME)
+STOCK_NAME = "iPhone_5.5_15.8.8_19H422_Restore.ipsw"
+STOCK_SHA1 = "e44b9964d6a1cdaf8f3ed5d1675959da806301cf"
+
+
+def ask_yes_no(question: str) -> bool:
+    while True:
+        try:
+            answer = builtins.input(f"{question.rstrip()} [Y/N]: ").strip().upper()
+        except EOFError as error:
+            raise RuntimeError("A Y/N response is required") from error
+        if answer == "Y":
+            return True
+        if answer == "N":
+            return False
+        print("Enter Y or N.")
+
+
+def sha1(path: Path) -> str:
+    h = hashlib.sha1()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def filesystem_type(path: Path) -> str:
+    current = path
+    while not current.exists():
+        current = current.parent
+    result = subprocess.run(["df", "-P", str(current)], capture_output=True, text=True, check=True)
+    mount = result.stdout.splitlines()[-1].split(maxsplit=5)[-1]
+    info = plistlib.loads(subprocess.check_output(["diskutil", "info", "-plist", mount]))
+    return str(info.get("FilesystemType", "")).lower()
+
+
+def workspace_path(requested: Path, required_gib: int) -> Path:
+    requested = requested.expanduser().absolute()
+    if filesystem_type(requested) == "apfs":
+        requested.mkdir(parents=True, exist_ok=True)
+        return requested.resolve()
+    bundle = requested.with_suffix(".sparsebundle")
+    backing = bundle.parent
+    while not backing.exists():
+        backing = backing.parent
+    if shutil.disk_usage(backing).free < required_gib * 1024**3:
+        raise RuntimeError(f"The disk backing the APFS sparsebundle needs at least {required_gib} GiB free")
+    token = hashlib.sha256(str(bundle).encode()).hexdigest()[:10]
+    mount = Path("/private/tmp") / f"n66ap-cli-{token}"
+    if not bundle.exists():
+        if not ask_yes_no(f"The workspace disk is not APFS. Create a growing APFS sparsebundle at {bundle}?"):
+            raise RuntimeError("An APFS workspace is required for the iOS image builder")
+        bundle.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["hdiutil", "create", "-size", "96g", "-fs", "APFS", "-type",
+                        "SPARSEBUNDLE", "-volname", "N66APCLI", str(bundle)], check=True)
+    mount.mkdir(parents=True, exist_ok=True)
+    mounted = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout
+    if f" on {mount} (apfs" not in mounted:
+        subprocess.run(["hdiutil", "attach", "-nobrowse", "-mountpoint", str(mount),
+                        str(bundle)], check=True)
+    if filesystem_type(mount) != "apfs":
+        raise RuntimeError("The sparsebundle did not mount as APFS")
+    return mount
+
+
+def run_checked(command: list[str], *, env: dict[str, str] | None = None) -> None:
+    print("$ " + shlex.join(command), flush=True)
+    subprocess.run(command, check=True, env=env)
+
+
+@contextmanager
+def attach_image_in_private_tmp(project, image: Path, _mountpoint: Path, *, readonly: bool = False):
+    """Keep DiskImages mount points off an external APFS build volume."""
+    with tempfile.TemporaryDirectory(prefix="n66ap_image_", dir="/private/tmp") as temporary:
+        actual = Path(temporary)
+        command = ["hdiutil", "attach", "-nobrowse", "-owners", "off", "-mountpoint", actual]
+        if readonly:
+            command.append("-readonly")
+        with image.open("rb") as f:
+            if f.read(36)[32:36] == b"NXSB":
+                command += ["-imagekey", "diskimage-class=CRawDiskImage"]
+        project.run([*command, image], timeout=180)
+        try:
+            yield actual
+        finally:
+            project.run(["hdiutil", "detach", actual], timeout=90)
+
+
+class Flow:
+    def __init__(self, args: argparse.Namespace):
+        if platform.system() != "Darwin":
+            raise RuntimeError("This verified N66AP pipeline currently requires macOS")
+        if sys.version_info < (3, 10):
+            raise RuntimeError("Python 3.10 or newer is required")
+        self.workspace = workspace_path(args.workspace, 45 if args.firmware_dir else 60)
+        self.engine = (args.engine.expanduser().resolve() if args.engine else self.workspace / "plusra1n")
+        self.firmware_dir = args.firmware_dir.expanduser().resolve() if args.firmware_dir else None
+        self._plus_ipsw: Path | None = None
+        self._images: tuple[Path, Path] | None = None
+        self.artifacts = self.workspace / "artifacts"
+        self.artifacts.mkdir(parents=True, exist_ok=True)
+        self.status_file = self.workspace / "n66ap-flow.json"
+        self.status = json.loads(self.status_file.read_text()) if self.status_file.exists() else {
+            "schema": 1, "target": TARGET, "steps": {}}
+        if (self.status.get("schema"), self.status.get("target")) != (1, TARGET):
+            raise ValueError("Workspace belongs to a different workflow")
+        os.environ["PATH"] = str(self.engine / "Darwin") + os.pathsep + os.environ["PATH"]
+        os.environ["N66AP_BOOT_BUNDLE"] = str(self.artifacts / "boot")
+
+    def save(self, name: str) -> None:
+        self.status["steps"][name] = datetime.now(timezone.utc).isoformat()
+        temporary = self.status_file.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(self.status, indent=2) + "\n")
+        temporary.replace(self.status_file)
+
+    def done(self, name: str) -> bool:
+        return name in self.status["steps"]
+
+    def expected_ecid(self) -> int | None:
+        value = self.status.get("device_ecid")
+        return int(value, 16) if value else None
+
+    def ensure_engine(self) -> None:
+        if not self.engine.exists():
+            if not ask_yes_no(f"Download the pinned Plusra1n build engine ({ENGINE_COMMIT[:12]}) from GitHub?"):
+                raise RuntimeError("The pinned build engine is required")
+            temporary = self.engine.with_name(self.engine.name + ".download")
+            if temporary.exists():
+                if not ask_yes_no(f"Remove the incomplete engine download at {temporary} and retry?"):
+                    raise RuntimeError("The pinned build engine is required")
+                shutil.rmtree(temporary)
+            try:
+                run_checked(["git", "clone", "--filter=blob:none", ENGINE_URL, str(temporary)])
+                run_checked(["git", "-C", str(temporary), "checkout", "--detach", ENGINE_COMMIT])
+                temporary.rename(self.engine)
+            except BaseException:
+                shutil.rmtree(temporary, ignore_errors=True)
+                raise
+        head = subprocess.check_output(["git", "-C", str(self.engine), "rev-parse", "HEAD"],
+                                       text=True).strip()
+        if head != ENGINE_COMMIT:
+            raise RuntimeError(f"Build engine commit differs from the verified source: {head}")
+        changed = subprocess.check_output(["git", "-C", str(self.engine), "status", "--porcelain",
+                                           "--untracked-files=no"], text=True).strip()
+        if changed:
+            raise RuntimeError("Build engine source has local modifications")
+
+    def engine_command(self, *command: str) -> None:
+        self.ensure_engine()
+        sys.path.insert(0, str(self.engine / "src"))
+        from plusra1n import confirm  # type: ignore[import-not-found]
+        from plusra1n import sshrd  # type: ignore[import-not-found]
+        from plusra1n.cli import main  # type: ignore[import-not-found]
+
+        previous_attach = sshrd.attached
+        sshrd.attached = attach_image_in_private_tmp
+        for module in list(sys.modules.values()):
+            if getattr(module, "attached", None) is previous_attach:
+                module.attached = attach_image_in_private_tmp
+
+        real_input = builtins.input
+        old_pre = confirm.confirm_preconditions.__defaults__
+        old_action = confirm.confirm_action.__defaults__
+
+        def user_confirmation(prompt: str) -> str:
+            stripped = re.sub(r"\x1b\[[0-9;]*m", "", prompt)
+            match = re.search(r"Type(?: exactly)? '([^']+)' to (?:continue|proceed)", stripped)
+            if match is None:
+                raise RuntimeError(f"Unrecognized confirmation from the pinned engine: {stripped}")
+            return match.group(1) if self.ask_with(real_input, "Continue?") else ""
+
+        def adapted_input(prompt: str = "") -> str:
+            stripped = re.sub(r"\x1b\[[0-9;]*m", "", prompt)
+            if re.search(r"\[[Yy]/[Nn]\]", stripped):
+                return "y" if self.ask_with(real_input, stripped.split("[")[0].strip()) else "n"
+            if "press Enter" in stripped or "Press Enter" in stripped:
+                return "" if self.ask_with(real_input, stripped) else "n"
+            return real_input(prompt)
+
+        confirm.confirm_preconditions.__defaults__ = (user_confirmation,)
+        confirm.confirm_action.__defaults__ = (user_confirmation,)
+        builtins.input = adapted_input
+        try:
+            result = main(["--project", str(self.engine), "--target", TARGET, *command])
+        finally:
+            builtins.input = real_input
+            confirm.confirm_preconditions.__defaults__ = old_pre
+            confirm.confirm_action.__defaults__ = old_action
+        if result not in (0, None):
+            raise RuntimeError(f"Plusra1n stage failed: {' '.join(command)} (exit {result})")
+
+    @staticmethod
+    def ask_with(real_input, question: str) -> bool:
+        while True:
+            try:
+                answer = real_input(f"{question.rstrip()} [Y/N]: ").strip().upper()
+            except EOFError as error:
+                raise RuntimeError("A Y/N response is required") from error
+            if answer in ("Y", "N"):
+                return answer == "Y"
+            print("Enter Y or N.")
+
+    def script(self, name: str, *options: str) -> None:
+        run_checked([sys.executable, str(ROOT / "scripts" / name), *options], env=os.environ.copy())
+
+    def source(self, name: str) -> Path:
+        return self.engine / "inputs/ipsw" / name
+
+    def local_firmware(self, name: str) -> Path | None:
+        if self.firmware_dir and (self.firmware_dir / name).is_file():
+            return self.firmware_dir / name
+        return None
+
+    def link_existing_firmware(self) -> None:
+        if not self.firmware_dir:
+            return
+        entries = json.loads((self.engine / "profiles/targets" / TARGET / "sources.lock.json").read_text())["sources"]
+        destination = self.engine / "inputs/ipsw"
+        destination.mkdir(parents=True, exist_ok=True)
+        for entry in entries:
+            local = self.local_firmware(entry["filename"])
+            target = destination / entry["filename"]
+            if target.is_symlink() and not target.exists():
+                raise RuntimeError(f"Firmware link is broken: {target}")
+            if local and not target.exists():
+                target.symlink_to(local)
+                print(f"[+] Linked local official IPSW: {local}")
+
+    def plus_ipsw(self) -> Path:
+        if self._plus_ipsw and self._plus_ipsw.is_file():
+            return self._plus_ipsw
+        local = self.local_firmware(D21_NAME)
+        if local:
+            if sha1(local) != D21_SHA1:
+                raise RuntimeError("Local iPhone 8 Plus IPSW failed the pinned SHA-1 check")
+            self._plus_ipsw = local
+            return local
+        destination = self.workspace / "firmware" / D21_NAME
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if not destination.exists():
+            if not ask_yes_no("Download the official iPhone 8 Plus 20H392 IPSW from Apple?"):
+                raise RuntimeError("The Plus IPSW is required for N66 display and Phone resources")
+            partial = destination.with_suffix(destination.suffix + ".part")
+            run_checked(["curl", "--fail", "--location", "--retry", "3", "--continue-at", "-",
+                         "--output", str(partial), D21_URL])
+            if sha1(partial) != D21_SHA1:
+                partial.unlink(missing_ok=True)
+                raise RuntimeError("Downloaded iPhone 8 Plus IPSW failed the pinned SHA-1 check")
+            partial.replace(destination)
+        if sha1(destination) != D21_SHA1:
+            raise RuntimeError("iPhone 8 Plus IPSW failed the pinned SHA-1 check")
+        self._plus_ipsw = destination
+        return destination
+
+    def ensure_python(self) -> Path:
+        venv = self.workspace / "python"
+        python = venv / "bin/python"
+        if not python.exists():
+            run_checked([sys.executable, "-m", "venv", str(venv)])
+            run_checked([str(python), "-m", "pip", "install", "--disable-pip-version-check", "pyimg4==0.8.9"])
+        result = subprocess.run([str(python), "-c", "import importlib.metadata; print(importlib.metadata.version('pyimg4'))"],
+                                capture_output=True, text=True, check=True)
+        if result.stdout.strip() != "0.8.9":
+            raise RuntimeError("Kernel graft requires pyimg4==0.8.9")
+        return python
+
+    def firmware_images(self) -> tuple[Path, Path]:
+        if self._images and all(path.is_file() for path in self._images):
+            return self._images
+        stock = self.source(STOCK_NAME)
+        plus = self.plus_ipsw()
+        if not stock.is_file():
+            raise RuntimeError("The stock N66 IPSW is missing; run Prepare first")
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from n66_extract_os import extract
+        native_dmg = extract(stock, self.artifacts / "firmware", "n66ap", "19H422", STOCK_SHA1)
+        plus_dmg = extract(plus, self.artifacts / "firmware", "d21ap", "20H392", D21_SHA1)
+        self._images = (native_dmg, plus_dmg)
+        return self._images
+
+    def host_checks(self) -> None:
+        required = ["git", "curl", "hdiutil", "diskutil", "ioreg", "clang", "codesign", "xcrun",
+                    "idevice_id", "ideviceinfo"]
+        missing = [name for name in required if not shutil.which(name)]
+        if missing:
+            raise RuntimeError("Missing macOS tools: " + ", ".join(missing))
+        subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"],
+                       capture_output=True, text=True, check=True)
+        free = shutil.disk_usage(self.workspace).free
+        required = 45 if self.firmware_dir else 60
+        if free < required * 1024**3:
+            raise RuntimeError(f"At least {required} GiB of free APFS workspace is required at the start")
+        self.ensure_engine()
+        self.engine_command("doctor")
+        print("[+] Host, SDK, workspace and pinned build engine are ready.")
+
+    def prepare(self) -> None:
+        if self.done("prepare"):
+            self.ensure_engine()
+            print("[+] Official firmware preparation was completed earlier.")
+            return
+        self.host_checks()
+        self.link_existing_firmware()
+        self.engine_command("prepare")
+        self.ensure_python()
+        self.firmware_images()
+        self.save("prepare")
+        print("[+] All four official firmware inputs and OS images are verified.")
+
+    def engine_stage(self, name: str) -> dict:
+        path = self.engine / "work/targets" / TARGET / "state.json"
+        if not path.is_file():
+            raise RuntimeError("Plusra1n has no N66 state yet")
+        data = json.loads(path.read_text())
+        if name not in data.get("stages", {}):
+            raise RuntimeError(f"Required Plusra1n stage is missing: {name}")
+        return data["stages"][name]
+
+    def require_dfu(self) -> None:
+        while True:
+            if not ask_yes_no("Is the iPhone 6s Plus N66AP in DFU mode and the only DFU device connected?"):
+                raise RuntimeError("Stopped before any DFU operation")
+            tool = shutil.which("irecovery")
+            if not tool:
+                raise RuntimeError("The pinned build engine did not provide irecovery")
+            usb = subprocess.run(["ioreg", "-p", "IOUSB", "-l", "-w", "0"],
+                                 capture_output=True, text=True, timeout=8, check=True).stdout
+            if len(re.findall(r"Apple Mobile Device \(DFU Mode\)@", usb)) != 1:
+                print("Exactly one DFU device must be connected before gaster runs.")
+                if not ask_yes_no("Try the DFU check again?"):
+                    raise RuntimeError("Stopped before sending any boot image")
+                continue
+            result = subprocess.run([tool, "-q"], capture_output=True, text=True, timeout=10)
+            fields = dict(line.split(": ", 1) for line in result.stdout.splitlines() if ": " in line)
+            expected = {"MODE": "DFU", "PRODUCT": "iPhone8,2", "MODEL": "n66ap",
+                        "CPID": "0x8000", "BDID": "0x06"}
+            if result.returncode == 0 and all(fields.get(k) == v for k, v in expected.items()):
+                ecid = fields.get("ECID", "")
+                if ecid:
+                    expected_ecid = self.expected_ecid()
+                    if expected_ecid is None:
+                        if not ask_yes_no(f"Use this N66AP phone with ECID {ecid} for this workspace?"):
+                            raise RuntimeError("Stopped before binding the workspace to a device")
+                        self.status["device_ecid"] = ecid
+                        self.save("device")
+                        expected_ecid = int(ecid, 16)
+                    if int(ecid, 16) == expected_ecid:
+                        print(f"[+] Verified N66AP DFU: {ecid}")
+                        return
+            print("The connected DFU device is not this verified N66AP phone.")
+            if not ask_yes_no("Try the DFU check again?"):
+                raise RuntimeError("Stopped before sending any boot image")
+
+    def capture(self) -> None:
+        self.prepare()
+        try:
+            record = self.engine_stage("capture")
+        except RuntimeError:
+            record = None
+        if record is not None:
+            if (self.expected_ecid() is not None and int(record["ecid"], 16) != self.expected_ecid()) or any(
+                    not Path(record[key]).is_file() for key in ("ticket", "sep")):
+                raise RuntimeError("An existing capture belongs to another phone or its files changed")
+            self.status["device_ecid"] = record["ecid"]
+            self.save("capture")
+            print("[+] Device SEP and ticket were captured earlier.")
+            return
+        self.engine_command("kernel-build", "--through", "NT7", "--package")
+        self.engine_command("prepare-stock-sshrd")
+        self.require_dfu()
+        self.engine_command("boot-stock-sshrd")
+        self.engine_command("capture")
+        record = self.engine_stage("capture")
+        if int(record["ecid"], 16) != self.expected_ecid() or not Path(record["ticket"]).is_file():
+            raise RuntimeError("Stock capture did not match the verified N66AP phone")
+        self.save("capture")
+        print("[+] Captured this phone's native SEP, ticket and N66 resources.")
+        print("Force-restart out of the stock SSH RamDisk. Enter DFU again before installation.")
+
+    def build(self) -> None:
+        self.capture()
+        if self.done("build"):
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from n66_boot_installed import check_import
+            from n66_cli_extras import verify as verify_extras
+            from n66_phone_app import verify as verify_phone
+            from n66_install_radio_patch import verify_patch
+            check_import(self.artifacts / "boot")
+            verify_patch(self.artifacts / "radio-patch")
+            verify_extras(self.artifacts / "extras")
+            verify_phone(self.artifacts / "phone")
+            print("[+] Verified previously built N66 images and patches.")
+            return
+        self.engine_command("kernel-build", "--through", "NT7", "--package")
+        python = self.ensure_python()
+        self.script("n66_package_radio_kernel.py", "--engine", str(self.engine),
+                    "--python", str(python), "--out", str(self.artifacts / "n66-radio-kernel.raw"))
+        self.engine_command("build", "ios16-sshrd", "--replace")
+        self.engine_command("build", "ios16", "--replace")
+        self.engine_command("prepare-install")
+        native_dmg, plus_dmg = self.firmware_images()
+        self.script("n66_prepare_radio.py", "--engine", str(self.engine),
+                    "--stock-os-dmg", str(native_dmg), "--work", str(self.artifacts / "radio-work"),
+                    "--out", str(self.artifacts / "radio-patch"))
+        self.script("n66_cli_extras.py", "stage", "--d21-ipsw", str(self.plus_ipsw()),
+                    "--d21-os-dmg", str(plus_dmg), "--stock-os-dmg", str(native_dmg),
+                    "--package", str(self.artifacts / "extras"))
+        self.script("n66_phone_app.py", "stage", "--d21-ipsw", str(self.plus_ipsw()),
+                    "--d21-os-dmg", str(plus_dmg), "--package", str(self.artifacts / "phone"))
+        source = self.engine / "output/targets" / TARGET / "ios16"
+        self.script("n66_boot_installed.py", "import", "--from", str(source),
+                    "--gaster", str(self.engine / "Darwin/gaster"),
+                    "--out", str(self.artifacts / "boot"), "--replace")
+        self.save("build")
+        print("[+] Device-bound boot images, installation media, radio patch and Plus resources are ready.")
+
+    def sshpass(self) -> Path:
+        candidate = self.engine / "Darwin/sshpass"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+        found = shutil.which("sshpass")
+        if not found:
+            raise RuntimeError("sshpass is missing from the pinned build engine and PATH")
+        return Path(found)
+
+    def ssh_is_ramdisk(self) -> str:
+        tool = shutil.which("idevice_id")
+        if not tool:
+            raise RuntimeError("idevice_id is required to select the SSH RamDisk")
+        output = subprocess.check_output([tool, "-l"], text=True)
+        matches = [line for line in output.splitlines() if "sshrd" in line.lower()]
+        if len(matches) != 1:
+            raise RuntimeError("Expected one iOS 16 SSH RamDisk USB device")
+        return matches[0]
+
+    def install(self) -> None:
+        self.build()
+        if self.done("install"):
+            print("[+] Installation was completed earlier. Use Tethered boot after entering DFU.")
+            return
+        self.engine_command("confirm")
+        self.require_dfu()
+        self.engine_command("boot", "ios16-sshrd")
+        self.engine_command("install", "reclaim-stock-system")
+        self.engine_command("install", "all")
+        for step in ("finalize", "system-role-placeholder", "backboardd-proximity-patch",
+                     "virtualaudio-haptics-patch"):
+            self.engine_command("install", step)
+        udid = self.ssh_is_ramdisk()
+        common = ("--sshpass", str(self.sshpass()), "--udid", udid)
+        self.script("n66_install_radio_patch.py", "install", "--patch-dir",
+                    str(self.artifacts / "radio-patch"), *common)
+        self.script("n66_cli_extras.py", "install", "--package",
+                    str(self.artifacts / "extras"), *common)
+        self.script("n66_phone_app.py", "install", "--package",
+                    str(self.artifacts / "phone"), *common)
+        self.save("install")
+        print("[+] N66AP 20H392 is installed on disk1s8. Force-restart into DFU for first boot.")
+
+    def boot(self) -> None:
+        if not self.done("install"):
+            raise RuntimeError("Install the verified N66 system before tethered boot")
+        self.ensure_engine()
+        self.require_dfu()
+        self.script("n66_boot_installed.py", "boot", "--bundle", str(self.artifacts / "boot"))
+        self.save("boot")
+        print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
+
+    def full(self) -> None:
+        self.prepare()
+        self.capture()
+        self.build()
+        self.install()
+        self.boot()
+
+    def show_status(self) -> None:
+        print("N66AP 20H392 workflow")
+        print(f"Workspace: {self.workspace}")
+        for name in ("prepare", "capture", "build", "install", "boot"):
+            print(f"  {name:8} {'completed' if self.done(name) else 'pending'}")
+        if self.engine.exists():
+            print(f"Engine: {self.engine}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("command", nargs="?", default="menu",
+                    choices=("menu", "doctor", "prepare", "capture", "build", "install", "boot", "full", "status"))
+    ap.add_argument("--workspace", type=Path, default=ROOT.parent / "n66ap-cli-work")
+    ap.add_argument("--engine", type=Path, help="Use an existing pinned Plusra1n source checkout")
+    ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
+    args = ap.parse_args()
+    flow = Flow(args)
+    if args.command != "menu":
+        getattr(flow, "host_checks" if args.command == "doctor" else
+                "show_status" if args.command == "status" else args.command)()
+        return
+    actions = {"1": ("Full build and install from official IPSWs", flow.full),
+               "2": ("Check host and official firmware", flow.prepare),
+               "3": ("Capture stock N66 device data", flow.capture),
+               "4": ("Build N66 images and patches", flow.build),
+               "5": ("Install on the phone", flow.install),
+               "6": ("Tethered boot", flow.boot),
+               "7": ("Show progress", flow.show_status)}
+    while True:
+        print("\nN66AP iOS 16.7.16 installer")
+        for key, (title, _) in actions.items():
+            print(f"  {key}. {title}")
+        print("  8. Exit")
+        choice = builtins.input("Select 1-8: ").strip()
+        if choice == "8":
+            return
+        if choice not in actions:
+            print("Select a number from 1 to 8.")
+            continue
+        title, action = actions[choice]
+        if ask_yes_no(f"Start: {title}?"):
+            action()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError,
+            subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+        print(f"[ERROR] {error}", file=sys.stderr)
+        raise SystemExit(1)

@@ -1,0 +1,42 @@
+# 6sp-iOS-16
+
+An experimental, English-only command-line installer for iOS 16.7.16
+(20H392) on the **Samsung A9 iPhone 6s Plus** (`iPhone8,2`, `N66AP`). It
+rebuilds the port from verified official IPSWs, captures the phone's own
+SEP and signing ticket, installs to `disk1s8`, and performs tethered boots.
+Every continue/cancel prompt uses **Y/N**.
+
+```sh
+git clone https://github.com/Peterdobby/6sp-iOS-16.git
+cd 6sp-iOS-16
+./n66ap.sh
+```
+
+For four locally downloaded official IPSWs:
+
+```sh
+./n66ap.sh full --firmware-dir /path/to/official-ipsws
+```
+
+See the [complete CLI guide](docs/N66AP_FULL_CLI.md) for requirements,
+stage-by-stage use, DFU steps, resume behavior, and limitations.
+
+## Source and credit
+
+This project builds on the MIT-licensed
+[yigitzra1n](https://github.com/yigitocak0-sys/yigitzra1n) iOS 16 port by
+Yigit Ocak. Its N66AP system build engine is the BSD-3-Clause licensed
+[Plusra1n](https://github.com/drift0x/plusra1n) project at commit
+`e7445866a07d06470c9c1cc85aa1c8f2401da493`. The CLI fetches that
+exact source revision and checks it before use. See [third-party notices](THIRD_PARTY.md).
+
+No Apple firmware, signing tickets, or device-bound boot images are included
+in this repository. They remain in the local APFS workspace.
+
+## Current limits
+
+This port requires a computer-assisted DFU boot after every restart.
+Built-in wallpapers work; setting a Photo as wallpaper still fails. Official
+activation on a fresh port installation has not been verified. Sileo is not
+part of a clean stock iOS installation; the installer does not claim to add
+a jailbreak bootstrap. See [validation status](docs/VALIDATION.md).

@@ -1,0 +1,99 @@
+"""Safety checks for the N66AP interactive firmware workflow."""
+
+from __future__ import annotations
+
+import hashlib
+import plistlib
+import sys
+import tempfile
+import types
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from n66_extract_os import extract  # noqa: E402
+from n66_full_cli import Flow, ask_yes_no  # noqa: E402
+
+
+class FirmwareExtractionTests(unittest.TestCase):
+    def test_selects_one_board_and_rechecks_extracted_image(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ipsw = root / "source.ipsw"
+            payload = b"verified-test-image" * 31
+            manifest = {"ProductBuildVersion": "20H392", "BuildIdentities": [
+                {"Info": {"DeviceClass": "d21ap"},
+                 "Manifest": {"OS": {"Info": {"Path": "Firmware/os.dmg"}}}},
+                {"Info": {"DeviceClass": "d20ap"},
+                 "Manifest": {"OS": {"Info": {"Path": "Firmware/other.dmg"}}}},
+            ]}
+            with zipfile.ZipFile(ipsw, "w") as zf:
+                zf.writestr("BuildManifest.plist", plistlib.dumps(manifest))
+                zf.writestr("Firmware/os.dmg", payload)
+                zf.writestr("Firmware/other.dmg", b"other board")
+            source_hash = hashlib.sha1(ipsw.read_bytes()).hexdigest()
+            path = extract(ipsw, root / "images", "d21ap", "20H392", source_hash)
+            self.assertEqual(path.read_bytes(), payload)
+            self.assertEqual(extract(ipsw, root / "images", "d21ap", "20H392", source_hash), path)
+            path.write_bytes(b"changed" + payload)
+            with self.assertRaises(ValueError):
+                extract(ipsw, root / "images", "d21ap", "20H392", source_hash)
+            with self.assertRaises(ValueError):
+                extract(ipsw, root / "other", "n66ap", "20H392", source_hash)
+
+
+class PromptTests(unittest.TestCase):
+    def test_confirmation_requires_explicit_y_or_n(self) -> None:
+        with patch("builtins.input", side_effect=["", "yes", "Y"]):
+            self.assertTrue(ask_yes_no("Proceed?"))
+        with patch("builtins.input", return_value="N"):
+            self.assertFalse(ask_yes_no("Proceed?"))
+        with patch("builtins.input", side_effect=EOFError):
+            with self.assertRaises(RuntimeError):
+                ask_yes_no("Proceed?")
+
+    def test_engine_confirmation_is_shown_only_as_y_n(self) -> None:
+        package = types.ModuleType("plusra1n")
+        package.__path__ = []  # type: ignore[attr-defined]
+        confirm = types.ModuleType("plusra1n.confirm")
+        cli = types.ModuleType("plusra1n.cli")
+        sshrd = types.ModuleType("plusra1n.sshrd")
+        sshrd.attached = lambda *_args, **_kwargs: None  # type: ignore[attr-defined]
+        seen: list[str] = []
+
+        def confirm_preconditions(ask=input):  # noqa: A002
+            return ask("Type exactly 'I ACCEPT' to continue: ")
+
+        def confirm_action(message, token, ask=input):  # noqa: A002
+            seen.append(ask(f"Type '{token}' to proceed: "))
+
+        def main(argv):
+            confirm_action("Boot", "BOOT IOS16 RAMDISK")
+            return 0
+
+        confirm.confirm_preconditions = confirm_preconditions  # type: ignore[attr-defined]
+        confirm.confirm_action = confirm_action  # type: ignore[attr-defined]
+        cli.main = main  # type: ignore[attr-defined]
+        package.confirm = confirm  # type: ignore[attr-defined]
+        package.sshrd = sshrd  # type: ignore[attr-defined]
+        prompts: list[str] = []
+
+        def answer(prompt: str = "") -> str:
+            prompts.append(prompt)
+            return "Y"
+
+        flow = object.__new__(Flow)
+        flow.engine = Path("/nonexistent-test-engine")
+        flow.ensure_engine = lambda: None  # type: ignore[method-assign]
+        with patch.dict(sys.modules, {"plusra1n": package, "plusra1n.confirm": confirm,
+                                      "plusra1n.cli": cli, "plusra1n.sshrd": sshrd}), patch("builtins.input", answer):
+            flow.engine_command("boot", "ios16-sshrd")
+        self.assertEqual(seen, ["BOOT IOS16 RAMDISK"])
+        self.assertEqual(prompts, ["Continue? [Y/N]: "])
+
+
+if __name__ == "__main__":
+    unittest.main()
