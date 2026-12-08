@@ -279,11 +279,17 @@ class Flow:
                         continue
                     else:
                         print(line)
-            elif command == ("n66-install",):
+            elif command in (("n66-install",), ("n66-check-ramdisk",)):
                 from plusra1n.core import PortError, Project  # type: ignore[import-not-found]
                 from n66_flash import install as flash_install
                 try:
-                    flash_install(Project(self.engine, TARGET))
+                    project = Project(self.engine, TARGET)
+                    if command == ("n66-check-ramdisk",):
+                        from plusra1n.install import InstallSSH, verify_ramdisk
+                        with sshrd.forward(project, 2222):
+                            verify_ramdisk(project, InstallSSH(project, 2222), check_layout=False)
+                    else:
+                        flash_install(project)
                 except PortError as error:
                     raise RuntimeError(f"Installation stopped: {error}") from None
                 result = 0
@@ -601,9 +607,17 @@ class Flow:
             raise RuntimeError(f"Device capture is incomplete: {error}") from None
         if int(capture["ecid"], 16) != self.expected_ecid():
             raise RuntimeError("Captured SEP and ticket do not belong to this workspace's phone")
+        from n66_flash import install as flash_install
+        flash_install(project, check_imports_only=True)
         project.record("confirmation", {"selected_by_cli": True, "unix_time": time.time()})
-        self.require_dfu()
-        self.engine_command("boot", "ios16-sshrd")
+        try:
+            self.ssh_is_ramdisk()
+        except RuntimeError:
+            self.require_dfu()
+            self.engine_command("boot", "ios16-sshrd")
+        else:
+            self.engine_command("n66-check-ramdisk")
+            print("[+] Reusing the running installer RamDisk verified for this phone.")
         self.engine_command("n66-install")
         udid = self.ssh_is_ramdisk()
         common = ("--sshpass", str(self.sshpass()), "--udid", udid)

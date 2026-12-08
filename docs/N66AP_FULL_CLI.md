@@ -60,6 +60,9 @@ stages when needed.
 Run the same stage again after a failure; completed stages and verified
 artifacts are reused, including the stock SSH RamDisk. A completed firmware
 preparation skips the firmware-source question. `./n66ap.sh status` shows progress.
+If the installation stopped while the 20H392 installer RamDisk is still
+running, rerun the command without rebooting. The installer verifies its
+version, ECID and ramdisk root before resuming; another DFU boot is unnecessary.
 
 ### Use a previously installed N66AP phone
 

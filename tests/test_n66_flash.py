@@ -1,6 +1,7 @@
 """Installation order and resume checks without connecting to a phone."""
 
 import sys
+import subprocess
 import types
 import unittest
 from contextlib import nullcontext
@@ -51,8 +52,8 @@ class FlashTests(unittest.TestCase):
         module("install_media", verify_media=lambda *_args: "media")
         module("rootfs_patches", install_patches=action("patches", "install-patches"),
                installed_patches_are_current=lambda *_args: True,
-               prepare_patches=action("prepare-patches"),
                verify_patches=lambda *_args: "patches")
+        module("rootfs_source", prepare_patches=action("prepare-patches"))
         module("sshrd", forward=lambda *_args: nullcontext())
         module("system_patches", install=lambda _project, _ssh, name: calls.append(name))
 
@@ -66,6 +67,25 @@ class FlashTests(unittest.TestCase):
         self.assertLess(calls.index("cryptex"), calls.index("preboot"))
         self.assertLess(calls.index("preboot"), calls.index("finalize"))
         self.assertLess(calls.index("finalize"), calls.index("backboardd-proximity"))
+
+    def test_real_bundled_imports_before_any_media_or_device_action(self):
+        root = Path(__file__).resolve().parents[1]
+        # A fresh interpreter checks the real bundled modules, without the fake modules above.
+        result = subprocess.run([sys.executable, "-c", """
+import sys
+from unittest.mock import patch
+sys.path[:0] = [sys.argv[1] + '/scripts', sys.argv[1] + '/vendor/plusra1n/src']
+from n66_flash import install
+class ReachedMedia(Exception): pass
+with patch('plusra1n.install_media.verify_media', side_effect=ReachedMedia):
+    try:
+        install(object())
+    except ReachedMedia:
+        pass
+    else:
+        raise AssertionError('Media gate not reached')
+""", str(root)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_resume_does_not_rewrite_recorded_rootfs_or_cryptex(self):
         calls = self.run_fake_install(True)

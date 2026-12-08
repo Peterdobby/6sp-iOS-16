@@ -7,7 +7,7 @@ This driver owns the N66 installation order and its restart checkpoints.
 from __future__ import annotations
 
 
-def install(project, *, port: int = 2222) -> None:
+def install(project, *, port: int = 2222, check_imports_only: bool = False) -> None:
     from plusra1n.core import PortError
     from plusra1n.install import (
         InstallSSH, finalize_install, install_cryptex, install_preboot,
@@ -17,11 +17,15 @@ def install(project, *, port: int = 2222) -> None:
     )
     from plusra1n.install_media import verify_media
     from plusra1n.rootfs_patches import (
-        install_patches, installed_patches_are_current, prepare_patches,
+        install_patches, installed_patches_are_current,
         verify_patches,
     )
+    from plusra1n.rootfs_source import prepare_patches
     from plusra1n.sshrd import forward
     from plusra1n.system_patches import install as install_system_patch
+
+    if check_imports_only:
+        return
 
     # Verify all host-side inputs before connecting to the phone.
     media = verify_media(project)
