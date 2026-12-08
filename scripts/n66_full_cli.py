@@ -605,8 +605,12 @@ class Flow:
         self.boot()
 
     def show_status(self) -> None:
+        if self.status_file.exists():
+            self.status = json.loads(self.status_file.read_text())
         print("N66AP 20H392 workflow")
         print(f"Workspace: {self.workspace}")
+        if self.status.get("device_ecid"):
+            print(f"Device ECID: {self.status['device_ecid']}")
         for name in ("prepare", "capture", "build", "install", "adopt", "boot"):
             print(f"  {name:8} {'completed' if self.done(name) else 'pending'}")
         if self.done("adopt"):

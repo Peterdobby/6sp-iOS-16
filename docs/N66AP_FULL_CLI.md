@@ -73,6 +73,9 @@ confirm the home screen with Y/N when USB lockdown does not enumerate; an
 unconfirmed boot is never marked successful. The bundle is private and is
 never uploaded to GitHub.
 
+Use a separate `--workspace` for each N66AP phone. A workspace is bound to
+one captured ECID; the same `--firmware-dir` can be shared by several phones.
+
 If the Phone icon is absent after Setup Assistant and this phone already has
 a Procursus rootless bootstrap, run `./n66ap.sh register-phone`. It verifies
 the staged app, enters mobile's LaunchServices domain, registers the icon,
