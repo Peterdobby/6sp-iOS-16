@@ -146,8 +146,10 @@ third-party notices.
   Official Apple activation on a clean port install remains unverified;
   the current device needed a manual activation-file workaround.
 - Sileo is not part of stock firmware. The current device has an existing
-  Procursus/Sileo installation; a clean stock restore may not. The CLI does
-  not claim to install a rootless jailbreak or package manager.
+  Procursus/Sileo installation; a clean stock restore may not. Once installed
+  and validated on a device, tethered boot restarts its Sileo root bridge.
+  APT and Sileo package operations are distinct from kernel jailbreak patches;
+  kernel tweak injection has not been validated on this port.
 
 Returning to stock after first-boot Data migration requires a full restore.
 Do not boot the migrated Data volume with stock iOS 15.

@@ -670,6 +670,9 @@ class Flow:
             print("[+] Tethered boot command sent. Check the phone's screen; USB verification was not requested.")
             return
         self.save("boot")
+        if self.done("package-manager"):
+            self.script("n66_start_root_bridge.py", "--bundle", str(self.artifacts / "boot"),
+                        "--sshpass", str(self.sshpass()))
         print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
         print("If the Phone icon is absent after Setup and Procursus is installed, run: ./n66ap.sh register-phone")
 
@@ -714,7 +717,7 @@ class Flow:
         print(f"Workspace: {self.workspace}")
         if self.status.get("device_ecid"):
             print(f"Device ECID: {self.status['device_ecid']}")
-        for name in ("prepare", "capture", "build", "install", "adopt", "boot"):
+        for name in ("prepare", "capture", "build", "install", "adopt", "boot", "package-manager"):
             print(f"  {name:8} {'completed' if self.done(name) else 'pending'}")
         if self.done("adopt"):
             print(f"Existing boot source: {self.status.get('existing_bundle_source')}")
