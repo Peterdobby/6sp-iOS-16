@@ -274,9 +274,12 @@ class Flow:
                     else:
                         print(line)
             elif command == ("n66-install",):
-                from plusra1n.core import Project  # type: ignore[import-not-found]
+                from plusra1n.core import PortError, Project  # type: ignore[import-not-found]
                 from n66_flash import install as flash_install
-                flash_install(Project(self.engine, TARGET))
+                try:
+                    flash_install(Project(self.engine, TARGET))
+                except PortError as error:
+                    raise RuntimeError(f"Installation stopped: {error}") from None
                 result = 0
             else:
                 result = main(["--project", str(self.engine), "--target", TARGET, *command])
@@ -545,9 +548,12 @@ class Flow:
             return
         self.ensure_engine()
         sys.path.insert(0, str(self.engine / "src"))
-        from plusra1n.core import Project  # type: ignore[import-not-found]
-        project = Project(self.engine, TARGET)
-        capture = project.stage("capture")
+        from plusra1n.core import PortError, Project  # type: ignore[import-not-found]
+        try:
+            project = Project(self.engine, TARGET)
+            capture = project.stage("capture")
+        except PortError as error:
+            raise RuntimeError(f"Device capture is incomplete: {error}") from None
         if int(capture["ecid"], 16) != self.expected_ecid():
             raise RuntimeError("Captured SEP and ticket do not belong to this workspace's phone")
         project.record("confirmation", {"selected_by_cli": True, "unix_time": time.time()})
