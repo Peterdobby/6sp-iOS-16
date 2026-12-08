@@ -560,20 +560,21 @@ def main() -> None:
     ap.add_argument("--engine", type=Path, help="Use an existing pinned Plusra1n source checkout")
     ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
     args = ap.parse_args()
-    flow = Flow(args)
     if args.command != "menu":
+        flow = Flow(args)
         getattr(flow, "host_checks" if args.command == "doctor" else
                 "show_status" if args.command == "status" else
                 "register_phone" if args.command == "register-phone" else args.command)()
         return
-    actions = {"1": ("Full build and install from official IPSWs", flow.full),
-               "2": ("Check host and official firmware", flow.prepare),
-               "3": ("Capture stock N66 device data", flow.capture),
-               "4": ("Build N66 images and patches", flow.build),
-               "5": ("Install on the phone", flow.install),
-               "6": ("Tethered boot", flow.boot),
-               "7": ("Register Phone app (existing Procursus)", flow.register_phone),
-               "8": ("Show progress", flow.show_status)}
+    actions = {"1": ("Full build and install from official IPSWs", "full"),
+               "2": ("Check host and official firmware", "prepare"),
+               "3": ("Capture stock N66 device data", "capture"),
+               "4": ("Build N66 images and patches", "build"),
+               "5": ("Install on the phone", "install"),
+               "6": ("Tethered boot", "boot"),
+               "7": ("Register Phone app (existing Procursus)", "register_phone"),
+               "8": ("Show progress", "show_status")}
+    flow = None
     while True:
         print("\nN66AP iOS 16.7.16 installer")
         for key, (title, _) in actions.items():
@@ -585,9 +586,11 @@ def main() -> None:
         if choice not in actions:
             print("Select a number from 1 to 9.")
             continue
-        title, action = actions[choice]
+        title, method = actions[choice]
         if ask_yes_no(f"Start: {title}?"):
-            action()
+            if flow is None:
+                flow = Flow(args)
+            getattr(flow, method)()
 
 
 if __name__ == "__main__":

@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import plistlib
 import sys
 import tempfile
 import types
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from n66_extract_os import extract  # noqa: E402
-from n66_full_cli import Flow, ask_yes_no  # noqa: E402
+from n66_full_cli import Flow, ask_yes_no, main  # noqa: E402
 
 
 class FirmwareExtractionTests(unittest.TestCase):
@@ -46,6 +48,12 @@ class FirmwareExtractionTests(unittest.TestCase):
 
 
 class PromptTests(unittest.TestCase):
+    def test_menu_opens_without_creating_a_workspace(self) -> None:
+        with patch.object(sys, "argv", ["n66ap.sh"]), patch("builtins.input", return_value="9"), \
+                patch("n66_full_cli.workspace_path", side_effect=AssertionError("workspace opened")), \
+                redirect_stdout(io.StringIO()):
+            main()
+
     def test_confirmation_requires_explicit_y_or_n(self) -> None:
         with patch("builtins.input", side_effect=["", "yes", "Y"]):
             self.assertTrue(ask_yes_no("Proceed?"))
