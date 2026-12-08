@@ -105,14 +105,16 @@ class RamdiskSSH:
 
     def upload(self, source: Path, target: str) -> None:
         args = [self.sshpass, "-e", "scp", "-O", *self.options, "-P", str(self.port),
-                str(source), f"root@127.0.0.1:{target}"]
+                str(source.resolve()), f"root@127.0.0.1:{shlex.quote(target)}"]
         result = subprocess.run(args, env=self.env, capture_output=True, text=True, timeout=180)
         if result.returncode:
             raise RuntimeError(f"SCP upload failed: {result.stderr[-400:]}")
 
     def download(self, source: str, target: Path) -> None:
-        args = [self.sshpass, "-e", "scp", "-O", *self.options, "-P", str(self.port),
-                f"root@127.0.0.1:{source}", str(target)]
+        # Legacy SCP checks the quoted request against the unquoted returned basename.
+        # The caller selects one exact path and verifies its content hash after transfer.
+        args = [self.sshpass, "-e", "scp", "-O", "-T", *self.options, "-P", str(self.port),
+                f"root@127.0.0.1:{shlex.quote(source)}", str(target.resolve())]
         result = subprocess.run(args, env=self.env, capture_output=True, text=True, timeout=180)
         if result.returncode:
             raise RuntimeError(f"SCP download failed: {result.stderr[-400:]}")
