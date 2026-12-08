@@ -609,6 +609,10 @@ class Flow:
             raise RuntimeError("Captured SEP and ticket do not belong to this workspace's phone")
         from n66_flash import install as flash_install
         flash_install(project, check_imports_only=True)
+        if "sileo_setup" not in self.status:
+            self.status["sileo_setup"] = ask_yes_no(
+                "Set up Sileo on an existing Procursus bootstrap after first boot?")
+            self.save("sileo-choice")
         project.record("confirmation", {"selected_by_cli": True, "unix_time": time.time()})
         try:
             self.ssh_is_ramdisk()
@@ -675,10 +679,16 @@ class Flow:
                         "--sshpass", str(self.sshpass()))
         print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
         print("If the Phone icon is absent after Setup and Procursus is installed, run: ./n66ap.sh register-phone")
+        if self.status.get("sileo_setup") and not self.done("sileo-setup"):
+            try:
+                self.configure_sileo()
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                print(f"[!] iOS booted. Optional Sileo setup is pending: {error}")
+                print("After configuring a compatible Procursus bootstrap, run ./n66ap.sh configure-sileo.")
 
-    def register_phone(self) -> None:
+    def installed_device_udid(self) -> str:
         if not self.done("install"):
-            raise RuntimeError("Install the N66AP system before registering the Phone app")
+            raise RuntimeError("Install the N66AP system before running this command")
         self.ensure_engine()
         tool = shutil.which("idevice_id")
         info = shutil.which("ideviceinfo")
@@ -700,8 +710,17 @@ class Flow:
                 continue
         if len(matches) != 1:
             raise RuntimeError("The installed N66AP phone is not uniquely available over USB")
-        self.script("n66_register_phone_app.py", "--udid", matches[0],
+        return matches[0]
+
+    def register_phone(self) -> None:
+        self.script("n66_register_phone_app.py", "--udid", self.installed_device_udid(),
                     "--sshpass", str(self.sshpass()), "--package", str(self.artifacts / "phone"))
+
+    def configure_sileo(self) -> None:
+        from n66_configure_sileo import configure
+
+        configure(self.installed_device_udid(), self.sshpass(), self.expected_ecid())
+        self.save("sileo-setup")
 
     def full(self) -> None:
         self.prepare()
@@ -719,6 +738,10 @@ class Flow:
             print(f"Device ECID: {self.status['device_ecid']}")
         for name in ("prepare", "capture", "build", "install", "adopt", "boot", "package-manager"):
             print(f"  {name:8} {'completed' if self.done(name) else 'pending'}")
+        if self.done("sileo-setup"):
+            print("  Sileo setup: package verified")
+        elif "sileo_setup" in self.status:
+            print("  Sileo setup: " + ("pending" if self.status["sileo_setup"] else "skipped"))
         if self.done("adopt"):
             print(f"Existing boot source: {self.status.get('existing_bundle_source')}")
         if self.engine.exists():
@@ -752,7 +775,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", nargs="?", default="menu",
                     choices=("menu", "doctor", "prepare", "capture", "build", "install", "adopt", "boot",
-                             "register-phone", "full", "status"))
+                             "register-phone", "configure-sileo", "full", "status"))
     ap.add_argument("--workspace", type=Path, default=ROOT.parent / "n66ap-cli-work")
     ap.add_argument("--engine", type=Path, help="Use an existing pinned Plusra1n source checkout")
     ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
@@ -764,9 +787,8 @@ def main() -> None:
         if method in ("full", "prepare", "capture", "build", "install") and not flow.done("prepare"):
             choose_firmware_source(args)
             flow.firmware_dir = args.firmware_dir
-        getattr(flow, "host_checks" if method == "doctor" else
-                "show_status" if method == "status" else
-                "register_phone" if method == "register-phone" else method)()
+        getattr(flow, {"doctor": "host_checks", "status": "show_status"}.get(
+            method, method.replace("-", "_")))()
 
     if args.command != "menu":
         execute(args.command)
@@ -776,7 +798,8 @@ def main() -> None:
                 "3": ("Build N66 images and patches", "build"),
                 "4": ("Continue installation on the phone", "install"),
                 "5": ("Adopt a previously installed N66 phone", "adopt"),
-                "6": ("Register Phone app (existing Procursus)", "register-phone")}
+                "6": ("Register Phone app (existing Procursus)", "register-phone"),
+                "7": ("Set up Sileo (existing Procursus)", "configure-sileo")}
     while True:
         print("\nN66AP iOS 16.7.16 installer")
         print("  1. Build and install (resumes saved progress)")
@@ -793,12 +816,12 @@ def main() -> None:
             print("\nAdvanced steps")
             for key, (title, _) in advanced.items():
                 print(f"  {key}. {title}")
-            print("  7. Back")
-            selected = builtins.input("Select 1-7: ").strip()
+            print("  8. Back")
+            selected = builtins.input("Select 1-8: ").strip()
             if selected in advanced:
                 execute(advanced[selected][1])
-            elif selected != "7":
-                print("Select a number from 1 to 7.")
+            elif selected != "8":
+                print("Select a number from 1 to 8.")
         else:
             print("Select a number from 1 to 5.")
 

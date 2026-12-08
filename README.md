@@ -19,7 +19,8 @@ For four locally downloaded official IPSWs:
 See the [complete CLI guide](docs/N66AP_FULL_CLI.md) for requirements,
 stage-by-stage use, DFU steps, resume behavior, and limitations.
 The menu offers a numbered choice between existing official IPSWs and
-downloading them. Only deletion of phone APFS volumes asks Y/N.
+downloading them. Setup asks Y/N for optional Sileo setup and for deletion
+of phone APFS volumes.
 An already installed N66AP phone can import its verified boot bundle with
 `./n66ap.sh adopt --existing-bundle /path/to/n66ap-20H392-boot`.
 
@@ -39,6 +40,6 @@ in this repository. They remain in the local APFS workspace.
 
 This port requires a computer-assisted DFU boot after every restart.
 Built-in wallpapers work; setting a Photo as wallpaper still fails. Official
-activation on a fresh port installation has not been verified. Sileo is not
-part of a clean stock iOS installation; the installer does not claim to add
-a jailbreak bootstrap. See [validation status](docs/VALIDATION.md).
+activation on a fresh port installation has not been verified. Optional Sileo
+setup requires an independently configured, compatible Procursus bootstrap.
+See [validation status](docs/VALIDATION.md).

@@ -2,8 +2,9 @@
 
 `n66ap.sh` builds and installs the iOS 16.7.16 (20H392) port for the Samsung
 A9 iPhone 6s Plus (`iPhone8,2`, `N66AP`). It starts from official IPSWs and
-captures the target phone's own SEP firmware and signing ticket. Only deletion
-of phone APFS volumes asks **Y/N**. macOS may separately ask for
+captures the target phone's own SEP firmware and signing ticket. The installer
+asks **Y/N** for optional Sileo setup and deletion of phone APFS volumes.
+macOS may separately ask for
 an administrator password when building a root-owned SSH RamDisk.
 
 This installer targets **N66AP only**; N66mAP (TSMC) has a different kernel
@@ -63,6 +64,22 @@ preparation skips the firmware-source question. `./n66ap.sh status` shows progre
 If the installation stopped while the 20H392 installer RamDisk is still
 running, rerun the command without rebooting. The installer verifies its
 version, ECID and ramdisk root before resuming; another DFU boot is unnecessary.
+
+### Optional Sileo setup
+
+Before writing to the phone, the installer asks `Set up Sileo on an existing
+Procursus bootstrap after first boot? [Y/N]`. It saves the choice for retries.
+With Y, the installer checks the phone after the first successful iOS boot. It
+uses the device's configured APT sources to install Sileo when absent and
+verifies the package and its dependencies. An existing Sileo installation is
+left installed without reinstalling or updating it.
+
+This requires a compatible Procursus bootstrap with working APT and dpkg.
+If that environment is missing, iOS installation still finishes and Sileo
+setup is marked pending. After setting up Procursus independently, use
+`./n66ap.sh configure-sileo` or **Advanced steps → Set up Sileo** on the running
+phone. N skips the automatic setup. APT package verification does not test
+the Home Screen icon or package installation from inside the app.
 
 ### Use a previously installed N66AP phone
 
@@ -145,11 +162,9 @@ third-party notices.
 - The Photos wallpaper workflow still fails. Built-in wallpaper works.
   Official Apple activation on a clean port install remains unverified;
   the current device needed a manual activation-file workaround.
-- Sileo is not part of stock firmware. The current device has an existing
-  Procursus/Sileo installation; a clean stock restore may not. Once installed
-  and validated on a device, tethered boot restarts its Sileo root bridge.
-  APT and Sileo package operations are distinct from kernel jailbreak patches;
-  kernel tweak injection has not been validated on this port.
+- A clean stock restore may have no Procursus bootstrap. The Sileo option is
+  an APT package setup step. Kernel jailbreak and tweak injection have not
+  been validated on this port.
 
 Returning to stock after first-boot Data migration requires a full restore.
 Do not boot the migrated Data volume with stock iOS 15.
