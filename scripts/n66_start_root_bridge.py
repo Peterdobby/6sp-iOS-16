@@ -37,8 +37,8 @@ def start(bundle: Path, sshpass: Path) -> None:
                             "&& [ -x /var/jb/Applications/Sileo.app/Sileo ]; then echo ready; fi").strip()
         if ready != "ready":
             raise RuntimeError("The verified Sileo and root bridge are not installed")
-        if ssh.command("if [ -S /var/run/n66_gmr.sock ]; then echo ready; fi").strip() != "ready":
-            ssh.command("/var/jb/usr/local/libexec/n66-rootd --gmr-daemon", timeout=15)
+        # Replace a stale socket left on Data after a forced restart as well.
+        ssh.command("/var/jb/usr/local/libexec/n66-rootd --gmr-daemon", timeout=15)
         if ssh.command("if [ -S /var/run/n66_gmr.sock ]; then echo ready; fi").strip() != "ready":
             raise RuntimeError("Sileo root bridge did not start")
         print("[+] Sileo root bridge is ready on the installed N66 system.")
