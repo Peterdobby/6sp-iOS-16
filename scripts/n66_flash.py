@@ -34,9 +34,13 @@ def install(project, *, port: int = 2222) -> None:
 
     ssh = InstallSSH(project, port)
     with installation_lock(project), forward(project, port):
-        verify_ramdisk(project, ssh)
-        reclaim_stock_system(project, ssh, media)
+        verify_ramdisk(project, ssh, check_layout=False)
         stages = project.read_state()["stages"]
+        if "reclaim-stock-system" not in stages and "install-rootfs" not in stages:
+            reclaim_stock_system(project, ssh, media)
+            stages = project.read_state()["stages"]
+        else:
+            verify_ramdisk(project, ssh)
         current = stages.get("install-rootfs", {}).get("installation_id")
 
         def done(name: str) -> bool:

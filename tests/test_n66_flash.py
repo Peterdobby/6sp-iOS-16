@@ -17,6 +17,8 @@ class FlashTests(unittest.TestCase):
         names = ("install-rootfs", "install-cryptex", "install-staged-apps",
                  "install-patches", "install-preboot", "install-finalize")
         stages = {name: {"installation_id": "id"} for name in names} if existing else {}
+        if existing:
+            stages["reclaim-stock-system"] = {"state": "not-needed"}
         project = types.SimpleNamespace(read_state=lambda: {"stages": stages})
         package = types.ModuleType("plusra1n")
         package.__path__ = []
@@ -68,6 +70,7 @@ class FlashTests(unittest.TestCase):
     def test_resume_does_not_rewrite_recorded_rootfs_or_cryptex(self):
         calls = self.run_fake_install(True)
         self.assertIn("verify-target", calls)
+        self.assertNotIn("reclaim", calls)
         self.assertNotIn("rootfs", calls)
         self.assertNotIn("cryptex", calls)
         self.assertNotIn("preboot", calls)
