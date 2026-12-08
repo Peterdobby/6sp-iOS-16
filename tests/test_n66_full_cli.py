@@ -49,6 +49,24 @@ class FirmwareExtractionTests(unittest.TestCase):
 
 
 class PromptTests(unittest.TestCase):
+    def test_ecid_leading_zeros_are_same_phone_but_other_ecid_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            flow = object.__new__(Flow)
+            flow.workspace = root
+            flow.status_file = root / "n66ap-flow.json"
+            flow.status = {"schema": 1, "target": "n66ap-20H392",
+                           "device_ecid": "0x000002768cbd52ec", "steps": {}}
+            flow.status_file.write_text(json.dumps(flow.status))
+            flow.status["device_ecid"] = "0x2768cbd52ec"
+            flow.save("capture")
+            saved = json.loads(flow.status_file.read_text())
+            self.assertEqual(saved["device_ecid"], "0x2768cbd52ec")
+            flow.status["device_ecid"] = "0x1234"
+            with self.assertRaisesRegex(RuntimeError, "identity changed"):
+                flow.save("capture")
+            self.assertEqual(json.loads(flow.status_file.read_text()), saved)
+
     def test_parallel_progress_updates_preserve_other_steps(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

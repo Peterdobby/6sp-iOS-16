@@ -156,7 +156,13 @@ class Flow:
             for key, value in self.status.items():
                 if key == "steps":
                     continue
-                if key in ("device_ecid", "existing_bundle_source") and key in merged and merged[key] != value:
+                if key == "device_ecid":
+                    normalized = hex(int(value, 16))
+                    if key in merged and int(merged[key], 16) != int(value, 16):
+                        raise RuntimeError(f"Workspace identity changed while updating {key}")
+                    merged[key] = normalized
+                    continue
+                if key == "existing_bundle_source" and key in merged and merged[key] != value:
                     raise RuntimeError(f"Workspace identity changed while updating {key}")
                 merged.setdefault(key, value)
             steps = {**self.status.get("steps", {}), **current.get("steps", {})}
@@ -623,7 +629,7 @@ class Flow:
         destination = self.artifacts / "boot"
         if destination.exists():
             previous = check_import(destination)
-            if previous["ecid"] != receipt["ecid"] or previous["images"] != receipt["images"]:
+            if int(previous["ecid"], 16) != int(receipt["ecid"], 16) or previous["images"] != receipt["images"]:
                 raise RuntimeError("Workspace already has a different device-bound boot bundle")
         else:
             import_bundle(source, destination, source / "gaster", replace=False)
