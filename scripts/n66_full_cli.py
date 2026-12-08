@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import builtins
 from contextlib import contextmanager, redirect_stdout
+import fcntl
 import hashlib
 import io
 import json
@@ -142,10 +143,35 @@ class Flow:
         os.environ["N66AP_BOOT_BUNDLE"] = str(self.artifacts / "boot")
 
     def save(self, name: str) -> None:
-        self.status["steps"][name] = datetime.now(timezone.utc).isoformat()
-        temporary = self.status_file.with_suffix(".json.tmp")
-        temporary.write_text(json.dumps(self.status, indent=2) + "\n")
-        temporary.replace(self.status_file)
+        lock_path = self.status_file.with_suffix(".lock")
+        with lock_path.open("a+") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            current = json.loads(self.status_file.read_text()) if self.status_file.exists() else {
+                "schema": 1, "target": TARGET, "steps": {}}
+            if (current.get("schema"), current.get("target")) != (1, TARGET):
+                raise RuntimeError("Another workflow owns this workspace")
+            merged = dict(current)
+            for key, value in self.status.items():
+                if key == "steps":
+                    continue
+                if key in ("device_ecid", "existing_bundle_source") and key in merged and merged[key] != value:
+                    raise RuntimeError(f"Workspace identity changed while updating {key}")
+                merged.setdefault(key, value)
+            steps = {**self.status.get("steps", {}), **current.get("steps", {})}
+            steps[name] = datetime.now(timezone.utc).isoformat()
+            merged["steps"] = steps
+            fd, temporary_name = tempfile.mkstemp(prefix=".n66ap-flow-", dir=self.workspace)
+            temporary = Path(temporary_name)
+            try:
+                with os.fdopen(fd, "w") as stream:
+                    json.dump(merged, stream, indent=2)
+                    stream.write("\n")
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                temporary.replace(self.status_file)
+            finally:
+                temporary.unlink(missing_ok=True)
+            self.status = merged
 
     def done(self, name: str) -> bool:
         return name in self.status["steps"]

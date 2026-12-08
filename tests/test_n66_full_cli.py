@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import plistlib
 import sys
 import tempfile
@@ -48,6 +49,22 @@ class FirmwareExtractionTests(unittest.TestCase):
 
 
 class PromptTests(unittest.TestCase):
+    def test_parallel_progress_updates_preserve_other_steps(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            flow = object.__new__(Flow)
+            flow.workspace = root
+            flow.status_file = root / "n66ap-flow.json"
+            flow.status = {"schema": 1, "target": "n66ap-20H392",
+                           "device_ecid": "0x1", "steps": {"adopt": "earlier"}}
+            flow.status_file.write_text(json.dumps({
+                "schema": 1, "target": "n66ap-20H392",
+                "steps": {"prepare": "from another process"}}))
+            flow.save("boot")
+            persisted = json.loads(flow.status_file.read_text())
+            self.assertEqual(set(persisted["steps"]), {"prepare", "adopt", "boot"})
+            self.assertEqual(persisted["device_ecid"], "0x1")
+
     def test_adopt_rejects_a_bundle_for_another_phone(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
