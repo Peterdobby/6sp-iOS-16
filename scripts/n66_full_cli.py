@@ -413,7 +413,40 @@ class Flow:
             raise RuntimeError(f"Required Plusra1n stage is missing: {name}")
         return data["stages"][name]
 
-    def require_dfu(self) -> None:
+    def separate_adopted_phone(self, ecid: str) -> bool:
+        """Preserve an imported old boot without discarding phone-free build work."""
+        if not self.done("adopt") or set(self.status["steps"]) - {
+                "prepare", "adopt", "boot", "boot-sent", "device"}:
+            return False
+        state = self.engine / "work/targets" / TARGET / "state.json"
+        stages = json.loads(state.read_text()).get("stages", {}) if state.exists() else {}
+        # Once native resources or signed images exist, another phone needs its own workspace.
+        if any(name in stages for name in ("device", "capture", "boot-stock-sshrd")) or any(
+                name.startswith(("build-", "install-")) for name in stages):
+            return False
+        old_ecid = self.status["device_ecid"]
+        archive = self.workspace / "saved-phones" / f"{old_ecid}-{time.time_ns()}"
+        archive.mkdir(parents=True)
+        with self.status_file.with_suffix(".lock").open("a+") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            if json.loads(self.status_file.read_text()) != self.status:
+                raise RuntimeError("Workspace changed in another process; retry the command")
+            shutil.copy2(self.status_file, archive / "n66ap-flow.json")
+            boot = self.artifacts / "boot"
+            if boot.exists():
+                boot.rename(archive / "boot")
+            self.status = {"schema": 1, "target": TARGET, "device_ecid": ecid,
+                           "steps": {key: value for key, value in self.status["steps"].items()
+                                     if key == "prepare"},
+                           **({"firmware_dir": str(self.firmware_dir)} if self.firmware_dir else {})}
+            temporary = self.status_file.with_suffix(".new")
+            temporary.write_text(json.dumps(self.status, indent=2) + "\n")
+            temporary.replace(self.status_file)
+        print(f"[+] Saved the previous phone's boot bundle and progress at {archive}")
+        print(f"[+] Using N66AP {ecid}; verified official firmware and stock RamDisk are retained.")
+        return True
+
+    def require_dfu(self, *, allow_new_install: bool = False) -> None:
         tool = shutil.which("irecovery")
         if not tool:
             raise RuntimeError("The pinned build engine did not provide irecovery")
@@ -444,7 +477,13 @@ class Flow:
                     if int(ecid, 16) == expected_ecid:
                         print(f"[+] Verified N66AP DFU: {ecid}")
                         return
-                    raise RuntimeError("The DFU device ECID differs from this workspace; no image was sent")
+                    if allow_new_install and self.separate_adopted_phone(ecid):
+                        self.save("device")
+                        return
+                    raise RuntimeError(
+                        f"Connected N66AP ECID {ecid}; workspace belongs to {hex(expected_ecid)}. "
+                        "For this other phone, run ./n66ap.sh full --workspace "
+                        f"{shlex.quote(str(ROOT.parent / ('n66ap-' + hex(int(ecid, 16)))))}")
             time.sleep(2)
         raise TimeoutError("N66AP DFU mode was not detected within three minutes")
 
@@ -475,7 +514,7 @@ class Flow:
         else:
             self.engine_command("boot-stock-sshrd", "--plan")
             print("[+] Reusing the verified stock SSH RamDisk.")
-        self.require_dfu()
+        self.require_dfu(allow_new_install=True)
         self.engine_command("boot-stock-sshrd")
         self.engine_command("capture")
         record = self.engine_stage("capture")

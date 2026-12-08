@@ -153,11 +153,37 @@ class PromptTests(unittest.TestCase):
         flow.engine_command = lambda *args: commands.append(args)  # type: ignore[method-assign]
         flow.engine_stage = lambda name: ({} if name == "prepare-stock-sshrd" else
                                           (_ for _ in ()).throw(RuntimeError("missing")))  # type: ignore[method-assign]
-        flow.require_dfu = lambda: (_ for _ in ()).throw(KeyboardInterrupt)  # type: ignore[method-assign]
+        flow.require_dfu = lambda **_kwargs: (_ for _ in ()).throw(KeyboardInterrupt)  # type: ignore[method-assign]
         with self.assertRaises(KeyboardInterrupt), redirect_stdout(io.StringIO()):
             flow.capture()
         self.assertIn(("boot-stock-sshrd", "--plan"), commands)
         self.assertNotIn(("prepare-stock-sshrd",), commands)
+
+    def test_new_install_preserves_old_adopted_boot_and_shared_firmware(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            flow = object.__new__(Flow)
+            flow.workspace = root
+            flow.engine = root / "engine"
+            flow.firmware_dir = None
+            flow.artifacts = root / "artifacts"
+            (flow.artifacts / "boot").mkdir(parents=True)
+            (flow.artifacts / "boot/image").write_bytes(b"old phone")
+            (flow.artifacts / "firmware").mkdir()
+            flow.status_file = root / "n66ap-flow.json"
+            flow.status = {"schema": 1, "target": "n66ap-20H392", "device_ecid": "0x1",
+                           "steps": {"prepare": "prepared", "adopt": "adopted", "boot": "booted"}}
+            flow.status_file.write_text(json.dumps(flow.status))
+            self.assertTrue(flow.separate_adopted_phone("0x2"))
+            self.assertEqual(flow.expected_ecid(), 2)
+            self.assertFalse(flow.done("adopt"))
+            self.assertTrue(flow.done("prepare"))
+            self.assertTrue((flow.artifacts / "firmware").is_dir())
+            self.assertFalse((flow.artifacts / "boot").exists())
+            saved = list((root / "saved-phones").glob("*/boot/image"))
+            self.assertEqual(saved[0].read_bytes(), b"old phone")
+            flow.status["steps"]["capture"] = "captured"
+            self.assertFalse(flow.separate_adopted_phone("0x3"))
 
 
 if __name__ == "__main__":

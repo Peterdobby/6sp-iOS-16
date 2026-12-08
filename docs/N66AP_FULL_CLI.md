@@ -80,6 +80,12 @@ never uploaded to GitHub.
 
 Use a separate `--workspace` for each N66AP phone. A workspace is bound to
 one captured ECID; the same `--firmware-dir` can be shared by several phones.
+If a workspace has only imported an older phone's boot bundle and has never
+captured native device data, starting an installation on another N66AP saves
+the imported bundle and progress under `saved-phones/` before binding the new
+phone. Verified official firmware and the phone-free stock RamDisk are reused.
+Once native device data has been captured, an ECID mismatch requires a separate
+workspace; the error prints the command to use.
 
 If the Phone icon is absent after Setup Assistant and this phone already has
 a Procursus rootless bootstrap, run `./n66ap.sh register-phone`. It verifies
