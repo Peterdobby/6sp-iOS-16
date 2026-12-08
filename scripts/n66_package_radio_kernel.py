@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from n66_vendor import verify as verify_vendor
+
 
 BASELINE_SHA256 = "a3c9874d1e8f023f1de54b8a84c22eec29dc6dee09aa8670cb65ae61f4b4f9d2"
 GRAFT_SHA256 = "05bba045d95ed9019cb5b0952c92bf54d60b5e55141de55be505d4531e5ce2cd"
@@ -27,9 +29,12 @@ def digest(path: Path) -> str:
 
 def package(engine: Path, python: Path, output: Path, plan: bool = False) -> dict:
     engine = engine.resolve()
-    head = subprocess.check_output(["git", "-C", str(engine), "rev-parse", "HEAD"], text=True).strip()
-    if head != ENGINE_COMMIT:
-        raise ValueError(f"Plusra1n commit changed: {head}")
+    if (engine / "n66-vendor.json").is_file():
+        verify_vendor(engine)
+    else:
+        head = subprocess.check_output(["git", "-C", str(engine), "rev-parse", "HEAD"], text=True).strip()
+        if head != ENGINE_COMMIT:
+            raise ValueError(f"Existing build engine commit changed: {head}")
     sys.path.insert(0, str(engine / "src"))
     from plusra1n.core import PortError, Project  # type: ignore[import-not-found]
     from plusra1n.firmware import resource  # type: ignore[import-not-found]

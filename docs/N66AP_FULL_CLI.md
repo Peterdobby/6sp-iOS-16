@@ -2,8 +2,8 @@
 
 `n66ap.sh` builds and installs the iOS 16.7.16 (20H392) port for the Samsung
 A9 iPhone 6s Plus (`iPhone8,2`, `N66AP`). It starts from official IPSWs and
-captures the target phone's own SEP firmware and signing ticket. Every
-continue/cancel prompt accepts **Y** or **N**. macOS may separately ask for
+captures the target phone's own SEP firmware and signing ticket. Only deletion
+of phone APFS volumes asks **Y/N**. macOS may separately ask for
 an administrator password when building a root-owned SSH RamDisk.
 
 This installer targets **N66AP only**; N66mAP (TSMC) has a different kernel
@@ -23,7 +23,7 @@ restart. Current functional limits are listed below.
   iOS 15.8.8 (19H422), activated, with no passcode or important data.
 - At least 45 GiB free in an APFS workspace when all four IPSWs are supplied,
   or 60 GiB when they must be downloaded. When the checkout is on ExFAT,
-  the CLI offers to create a growing APFS sparsebundle beside it.
+  the CLI creates a growing APFS sparsebundle beside it.
 - Internet access, unless the four original IPSWs are already available in
   one directory. The tool verifies their pinned checksums before use.
 
@@ -48,13 +48,18 @@ Or use a direct command:
 ./n66ap.sh full --firmware-dir /path/to/official-ipsws
 ```
 
-Without `--firmware-dir`, missing IPSWs are downloaded. Use `--workspace`
+Without `--firmware-dir`, the menu offers a numbered choice between an
+existing four-IPSW folder and downloading missing IPSWs. Use `--workspace`
 to choose an existing APFS directory. The default workspace is beside the
 checkout; on ExFAT the CLI creates and mounts an APFS sparsebundle.
 
-The menu offers Prepare, Capture, Build, Install, Tethered boot, and Status.
+The main menu has Build and install, Tethered boot, Show progress, and
+Advanced steps. Build and install resumes from saved progress, so rerun option
+1 after a failure. Advanced steps offers individual preparation and install
+stages when needed.
 Run the same stage again after a failure; completed stages and verified
-artifacts are reused. `./n66ap.sh status` shows progress.
+artifacts are reused, including the stock SSH RamDisk. A completed firmware
+preparation skips the firmware-source question. `./n66ap.sh status` shows progress.
 
 ### Use a previously installed N66AP phone
 
@@ -67,10 +72,10 @@ the port installed, import its existing **device-bound** boot bundle once:
 ```
 
 The bundle's images, receipt, board and ECID are checked before import.
-The menu's Tethered boot option also offers a verified bundle found in the
-sibling `upstream/build/n66ap-20H392-boot` directory. An adopted phone can
-confirm the home screen with Y/N when USB lockdown does not enumerate; an
-unconfirmed boot is never marked successful. The bundle is private and is
+The Tethered boot option also uses a verified bundle found in the
+sibling `upstream/build/n66ap-20H392-boot` directory. When USB lockdown does
+not enumerate, the CLI records only that boot commands were sent; it does not
+claim the boot succeeded. The bundle is private and is
 never uploaded to GitHub.
 
 Use a separate `--workspace` for each N66AP phone. A workspace is bound to
@@ -83,10 +88,11 @@ then removes its temporary task. This command does not install Procursus.
 
 ## What the full run does
 
-1. Clones [Plusra1n](https://github.com/drift0x/plusra1n) at commit
-   `e7445866a07d06470c9c1cc85aa1c8f2401da493` and checks its tracked
-   source before every stage. It verifies official IPSWs and extracts the
-   N66AP and Plus OS images. Source and firmware are kept outside Git.
+1. Copies the bundled, hash-checked [Plusra1n](https://github.com/drift0x/plusra1n)
+   N66 source at commit `e7445866a07d06470c9c1cc85aa1c8f2401da493`
+   into the APFS workspace. It verifies official IPSWs and extracts the
+   N66AP and Plus OS images. Official firmware and device artifacts stay
+   outside Git; the licensed build and flashing source is included here.
 2. Rebuilds the N66 kernel chain and stock SSH RamDisk. After you enter DFU,
    it boots that RamDisk and captures the device-bound SEP, ticket and native
    hardware resources.
@@ -96,8 +102,8 @@ then removes its temporary task. This command does not install Procursus.
 4. Rebuilds the N66 Telephony cache patch from the fresh Cryptex, collects
    11 native baseband masks, and stages official Plus screen resources, N66
    camera configuration and `MobilePhone.app`.
-5. After seven individual Y/N installation prerequisites and another DFU
-   entry, installs the new system to `disk1s8`, its Cryptexes and Preboot,
+5. After another DFU entry, the bundled N66 installer writes the new system
+   to `disk1s8`, its Cryptexes and Preboot,
    then applies the N66 radio, camera, screen and Phone patches. Original
    stock volumes are retained unless the engine explicitly needs to reclaim
    space on a 16 GB phone and you answer Y.
@@ -108,9 +114,9 @@ then removes its temporary task. This command does not install Procursus.
 The tool never includes Apple firmware, signing tickets or a device-bound
 IMG4 bundle in Git. Artifacts stay in the local APFS workspace. The port
 work is derived in part from [yigitzra1n](https://github.com/yigitocak0-sys/yigitzra1n)
-(MIT, Yigit Ocak) and uses the separately fetched
+(MIT, Yigit Ocak) and includes the licensed
 [Plusra1n](https://github.com/drift0x/plusra1n) N66AP build engine
-(BSD-3-Clause) pinned to the commit above. See both projects' license and
+(BSD-3-Clause) bundled at the commit above. See both projects' license and
 third-party notices.
 
 ## Current validation and limits

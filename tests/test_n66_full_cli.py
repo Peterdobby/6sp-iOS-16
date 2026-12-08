@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from n66_extract_os import extract  # noqa: E402
-from n66_full_cli import Flow, ask_yes_no, main  # noqa: E402
+from n66_full_cli import Flow, ask_yes_no, choose_firmware_source, main  # noqa: E402
 
 
 class FirmwareExtractionTests(unittest.TestCase):
@@ -83,7 +83,7 @@ class PromptTests(unittest.TestCase):
                 importer.assert_not_called()
 
     def test_menu_opens_without_creating_a_workspace(self) -> None:
-        with patch.object(sys, "argv", ["n66ap.sh"]), patch("builtins.input", return_value="10"), \
+        with patch.object(sys, "argv", ["n66ap.sh"]), patch("builtins.input", return_value="5"), \
                 patch("n66_full_cli.workspace_path", side_effect=AssertionError("workspace opened")), \
                 redirect_stdout(io.StringIO()):
             main()
@@ -97,7 +97,7 @@ class PromptTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 ask_yes_no("Proceed?")
 
-    def test_engine_confirmation_is_shown_only_as_y_n(self) -> None:
+    def test_only_volume_deletion_asks_y_or_n(self) -> None:
         package = types.ModuleType("plusra1n")
         package.__path__ = []  # type: ignore[attr-defined]
         confirm = types.ModuleType("plusra1n.confirm")
@@ -114,10 +114,12 @@ class PromptTests(unittest.TestCase):
 
         def main(argv):
             confirm_action("Boot", "BOOT IOS16 RAMDISK")
+            confirm_action("Delete disk1s8", "DELETE disk1s8")
             return 0
 
         confirm.confirm_preconditions = confirm_preconditions  # type: ignore[attr-defined]
         confirm.confirm_action = confirm_action  # type: ignore[attr-defined]
+        confirm.require_confirmed = lambda _project: None  # type: ignore[attr-defined]
         cli.main = main  # type: ignore[attr-defined]
         package.confirm = confirm  # type: ignore[attr-defined]
         package.sshrd = sshrd  # type: ignore[attr-defined]
@@ -133,8 +135,29 @@ class PromptTests(unittest.TestCase):
         with patch.dict(sys.modules, {"plusra1n": package, "plusra1n.confirm": confirm,
                                       "plusra1n.cli": cli, "plusra1n.sshrd": sshrd}), patch("builtins.input", answer):
             flow.engine_command("boot", "ios16-sshrd")
-        self.assertEqual(seen, ["BOOT IOS16 RAMDISK"])
-        self.assertEqual(prompts, ["Continue? [Y/N]: "])
+        self.assertEqual(seen, ["BOOT IOS16 RAMDISK", "DELETE disk1s8"])
+        self.assertEqual(prompts, ["Erase the displayed phone volume(s)? [Y/N]: "])
+
+    def test_existing_firmware_can_be_selected_by_number(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            args = types.SimpleNamespace(firmware_dir=None)
+            with patch("builtins.input", side_effect=["1", folder]):
+                choose_firmware_source(args)
+            self.assertEqual(args.firmware_dir, Path(folder).resolve())
+
+    def test_capture_reuses_completed_stock_ramdisk(self) -> None:
+        flow = object.__new__(Flow)
+        flow.prepare = lambda: None  # type: ignore[method-assign]
+        flow.expected_ecid = lambda: 0x1  # type: ignore[method-assign]
+        commands = []
+        flow.engine_command = lambda *args: commands.append(args)  # type: ignore[method-assign]
+        flow.engine_stage = lambda name: ({} if name == "prepare-stock-sshrd" else
+                                          (_ for _ in ()).throw(RuntimeError("missing")))  # type: ignore[method-assign]
+        flow.require_dfu = lambda: (_ for _ in ()).throw(KeyboardInterrupt)  # type: ignore[method-assign]
+        with self.assertRaises(KeyboardInterrupt), redirect_stdout(io.StringIO()):
+            flow.capture()
+        self.assertIn(("boot-stock-sshrd", "--plan"), commands)
+        self.assertNotIn(("prepare-stock-sshrd",), commands)
 
 
 if __name__ == "__main__":

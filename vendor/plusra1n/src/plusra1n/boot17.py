@@ -1,0 +1,340 @@
+"""iOS 17 first storage boots (INSTALL_PLAN.md W3, F0 / F3-noSEP): the system-volume edits that make iOS 17 start from
+disk1s8 without the Secure Enclave and without ever mounting the Data volume.
+
+- launchd's embedded boot-task list (__TEXT,__config) is rewritten in place, same length: the tasks that would mount or
+  check the Data volume, start the keybag / data protection, obliterate, write NVRAM or run accessory / software-update
+  early-boot steps point at /usr/local/bin/plusra1n-noop (exits 0); `mount-phase-1` points at plusra1n-earlyboot
+  (RAM /private/var + SSH on port 22).
+- The patched launchd and the two small programs are signed ad hoc; their cdhashes join the merged trust cache.
+- launchd checks every spawned boot task's code-signing identifier before resuming it: it must equal the task's
+  `CSIdentityOverride`, else `com.apple.<program basename>`; a mismatch is a userspace panic (reboot RB_PANIC, "code
+  signing identity mismatch for a boot-task"). Each replaced task therefore gets `CSIdentityOverride` set to the
+  identifier its replacement program is signed with (program_identifier), replacing e.g. data-protection's
+  com.apple.seputil.
+Mac-side only; writing them to disk1s8 is an install step."""
+
+import plistlib
+import re
+import struct
+import subprocess
+from pathlib import Path
+
+from .core import Project, require
+from .sshrd import parse_cdhash
+
+NOOP = '/usr/local/bin/plusra1n-noop'
+EARLYBOOT = '/usr/local/bin/plusra1n-earlyboot'
+IDENTIFIER_PREFIX = 'com.plusra1n.'
+
+
+def program_identifier(program: str) -> str:
+    """Code-signing identifier of one of our boot programs (path or basename); build_programs signs with it and
+    patch_config tells launchd to expect it."""
+    return IDENTIFIER_PREFIX + program.rsplit('/', 1)[-1]
+
+
+def expected_identity(task: dict) -> str:
+    """The identifier launchd 17 requires of a boot task's program: CSIdentityOverride if set, else com.apple.<basename
+    of Program, or of ProgramArguments[0] when there is no Program>."""
+    if 'CSIdentityOverride' in task:
+        return task['CSIdentityOverride']
+    program = task.get('Program') or task['ProgramArguments'][0]
+    return 'com.apple.' + program.rsplit('/', 1)[-1]
+
+
+# task -> program (ProgramArguments are replaced by [basename] so nothing is passed through)
+F0_TASKS = {
+    'mount-phase-1': EARLYBOOT,       # data-volume mount -> RAM /private/var + SSH
+    'mount-phase-2': NOOP,
+    'keybag': NOOP,
+    'data-protection': NOOP,
+    'fsck-safe': NOOP,
+    'fsck': NOOP,
+    'finish-obliteration': NOOP,      # mobile_obliterator: never on these boots
+    'finish-restore': NOOP,
+    'recovery-mode': NOOP,            # `nvram auto-boot=false`: an NVRAM write
+    'auearlyboot': NOOP,              # accessory firmware updates
+    'MSUEarlyBootTask': NOOP,         # software update
+}
+
+
+def macho_section(data: bytes, segment: bytes, section: bytes):
+    """(file offset, size) of a section in a thin arm64 Mach-O."""
+    magic, _, _, _, ncmds = struct.unpack_from('<IiiII', data, 0)
+    require(magic == 0xfeedfacf, 'launchd is not a thin 64-bit Mach-O.')
+    offset = 32
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from('<II', data, offset)
+        if cmd == 0x19:                                   # LC_SEGMENT_64
+            nsects, = struct.unpack_from('<I', data, offset + 64)
+            for index in range(nsects):
+                base = offset + 72 + 80 * index
+                if data[base:base + 16].rstrip(b'\0') == section and data[base + 16:base + 32].rstrip(b'\0') == segment:
+                    _, sect_size, file_offset = struct.unpack_from('<QQI', data, base + 32)
+                    return file_offset, sect_size
+        offset += size
+    raise AssertionError(f'No {segment.decode()},{section.decode()} section in launchd.')
+
+
+def patch_config(config: bytes, tasks: dict = F0_TASKS) -> bytes:
+    """Rewrite the boot-task plist so each listed task runs its replacement program, keeping the exact byte length
+    (the plist is re-serialised smaller and padded with spaces before </plist>)."""
+    plist = plistlib.loads(config)
+    boot = plist.get('Boot', {})
+    missing = sorted(set(tasks) - set(boot))
+    require(not missing, f'launchd has no boot task(s) {missing}; refusing to guess.')
+    for name, program in tasks.items():
+        task = boot[name]
+        require('Block' not in task, f'Boot task {name} is a built-in block, not a program.')
+        task['Program'] = program
+        task['ProgramArguments'] = [program.rsplit('/', 1)[1]]
+        task['CSIdentityOverride'] = program_identifier(program)   # else launchd panics on the identity check
+    body = plistlib.dumps(plist, fmt=plistlib.FMT_XML)
+    body = re.sub(rb'\n\s*', b'', body)                   # compact: launchd's parser ignores whitespace between tags
+    end = b'</plist>'
+    require(body.endswith(end), 'Unexpected plist serialisation.')
+    require(config.rstrip().endswith(end), 'launchd __config does not end with </plist>.')
+    pad = len(config) - len(body) - 1                     # -1: keep the stock tail, '</plist>\n'
+    require(pad >= 0, 'The patched boot-task list does not fit in launchd\'s __config section.')
+    # Pad with spaces between </dict> and </plist>: the stock list has whitespace there, so this stays on a path
+    # libxpc's xpc_create_from_plist tokenizer is known to take (it skips space/tab/CR/LF between tags).
+    out = body[:-len(end)] + b' ' * pad + end + b'\n'
+    require(len(out) == len(config), 'Patched config length mismatch.')
+    check = plistlib.loads(out)
+    for name, program in tasks.items():
+        require(check['Boot'][name]['Program'] == program, f'Patch of {name} did not round-trip.')
+        require(expected_identity(check['Boot'][name]) == program_identifier(program),
+                f'launchd would expect another code-signing identity for {name}.')
+    return out
+
+
+def patch_launchd(original: bytes, tasks: dict = F0_TASKS) -> bytes:
+    offset, size = macho_section(original, b'__TEXT', b'__config')
+    config = original[offset:offset + size]
+    require(config.startswith(b'<?xml'), 'launchd __config is not an XML plist.')
+    return original[:offset] + patch_config(config, tasks) + original[offset + size:]
+
+
+def sign(project: Project, path: Path, identifier: str, entitlements: Path = None, preserve=False) -> str:
+    """Ad hoc signature (keeping the original entitlements when preserve); returns the cdhash."""
+    args = ['codesign', '-f', '-s', '-', '-i', identifier]
+    if preserve:
+        args += ['--preserve-metadata=entitlements']
+    elif entitlements:
+        args += ['--entitlements', entitlements]
+    project.run(args + [path], timeout=120)
+    result = subprocess.run(['codesign', '-dvvv', str(path)], capture_output=True, text=True)
+    return parse_cdhash(result.stderr + result.stdout)
+
+
+def build_programs(project: Project, out: Path) -> dict:
+    """Compile and sign plusra1n-noop and plusra1n-earlyboot for iOS (tools/ios17-boot). Returns {name: (path, cdhash)}."""
+    source = project.root / 'tools/ios17-boot'
+    sdk = subprocess.run(['xcrun', '--sdk', 'iphoneos', '--show-sdk-path'], capture_output=True, text=True).stdout.strip()
+    require(bool(sdk), 'The iOS SDK (Xcode) is needed to build the iOS 17 boot programs.')
+    out.mkdir(parents=True, exist_ok=True)
+    built = {}
+    for name in ('plusra1n-noop', 'plusra1n-earlyboot'):
+        binary = out / name
+        project.run(['xcrun', '--sdk', 'iphoneos', 'clang', '-arch', 'arm64', '-miphoneos-version-min=17.0', '-Os',
+                     '-isysroot', sdk, '-o', binary, source / f'{name}.c'], timeout=300)
+        built[name] = (binary, sign(project, binary, program_identifier(name), source / 'entitlements.plist'))
+    return built
+
+
+def build_launchd(project: Project, original: Path, out: Path) -> tuple:
+    """The system's launchd with the F0 boot-task list, signed ad hoc with its own entitlements. Returns (path, cdhash)."""
+    out.mkdir(parents=True, exist_ok=True)
+    patched = out / 'launchd'
+    patched.write_bytes(patch_launchd(original.read_bytes()))
+    patched.chmod(0o755)
+    return patched, sign(project, patched, 'com.apple.xpc.launchd', preserve=True)
+
+
+# ------------------------------------------------------------------------------------------- storage-boot bundle (M6)
+
+STAGE = 'ios17'
+OUTPUT = 'ios17-storage'
+
+
+def kernel_project(project: Project) -> Project:
+    return Project(project.root, project.target.split('-')[0] + '-21H461')
+
+
+def storage_boot_args(project: Project) -> str:
+    arguments = project.profile['system_boot_args']
+    require(arguments.split().count('rd=disk1s8') == 1 and
+            not any(arg.startswith(('rd=', 'rootdev=')) and arg != 'rd=disk1s8' for arg in arguments.split()),
+            'Storage-boot arguments must select disk1s8 only.')
+    return arguments
+
+
+def stock_ibec(project: Project) -> Path:
+    """The phone's decrypted stock 15.8.8 iBEC: this target's retained copy, or any board target's copy whose sha256 is
+    the plaintext hash this target's stock chain recorded (it is the same phone's same iBEC)."""
+    from .core import PortError, digest_file, load_json
+    from .sshrd import retained_stock_ibec
+    try:
+        return retained_stock_ibec(project)
+    except PortError:
+        expected = load_json(project.output / 'stock-sshrd-chain' / 'receipt.json')['plaintext']['iBEC']
+        board = project.target.split('-')[0]
+        for candidate in sorted(project.root.glob(f'work/targets/{board}-*/build/stock-sshrd-chain-*/iBEC.dec')):
+            if digest_file(candidate, ('sha256',))['sha256'] == expected:
+                return candidate
+        raise
+
+
+def build_storage17(project: Project, *, replace=False) -> dict:
+    """INSTALL_PLAN.md M6: boot iOS 17 from disk1s8. Kernel, devicetree, SEP and iBSS come from the iOS 17 kernel-swap
+    bundle built with the current e3 kernel (the same builder the RAM-only iOS 17 tests use); the iBEC gets the
+    full-system arguments (rd=disk1s8) plus the iOS 17 iBEC patches; the trust cache is the merged OS + SystemOS + AppOS
+    cache plus the first-boot programs' cdhashes. Mac only."""
+    import shutil
+    import tempfile
+    from .install_media17 import media_folder17
+    from .sshrd import (apply_ibec_patches, build_kernel_swap_sshrd, check_images, kernel_swap_folder, make_image,
+                        receipt, retained_stock_ibec)
+    from .core import load_json, publish_replacing
+    from .trustcache import merge_trustcaches
+    from .img4 import split_image
+    other = kernel_project(project)
+    kstage = other.stage('kernel')
+    require(kstage.get('userland') == '17', 'The iOS 17 kernel must be built with --userland 17.')
+    require((kstage.get('pcie') or {}).get('variant') == 'e3',
+            'The storage boot needs an e3 kernel (H6: every APFS container read-only). Build it with --pcie e3 first.')
+    require(kstage.get('rootful') and len((kstage.get('rootful') or {}).get('sites') or []) == 3,
+            'The storage boot needs the e3 rootful (sealed-root) patch. Rebuild the kernel with --pcie e3.')
+    # F1 overnight: without the framebuffer ladder the phone stayed blank and the stop was unreadable.
+    # e3 builds now auto-enable it; refuse an older kernel that was built without it.
+    require(kstage.get('fb_marker') and (kstage.get('fb_marker') or {}).get('panic_text'),
+            'The storage boot needs an e3 kernel with --fb-ladder (panic text + checkpoint bands). '
+            'Rebuild with --pcie e3 (fb-ladder is enabled automatically for e3).')
+    # F1 (2026-12-06): a kernel without the KPP monitor trailer is refused by iBEC (blank, back to Recovery).
+    require(kstage.get('trailer') == 'monitor16',
+            f"The storage boot needs the kernel built with --trailer monitor16 (this one: {kstage.get('trailer')!r}); "
+            'iBEC refuses an lzss kernel without it. Rebuild with --pcie e3 (monitor16 is now automatic for e3).')
+    installed = other.read_state()['stages'].get('install17-patches')
+    require(installed is not None, "iOS 17 is not installed with its first-boot changes yet ('install17 all').")
+    swap = kernel_swap_folder(project, other.target)
+    swap_ok = swap.is_dir() and load_json(swap / 'receipt.json').get('kernel_raw_sha256') == kstage['raw_sha256']
+    if not swap_ok:
+        build_kernel_swap_sshrd(project, other.target, replace=True)
+    source = check_images(swap)
+    identity = project.stage('device')['identity']
+    _, ticket = split_image((swap / 'sep.img4').read_bytes())
+    arguments = storage_boot_args(project)
+    destination = project.output / OUTPUT
+    if destination.exists():
+        require(replace, f'Output already exists: {destination}. Use --replace to rebuild.')
+    parent = project.work / 'build'
+    parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix='ios17-storage-', dir=parent))
+    images = work / 'images'
+    images.mkdir()
+    try:
+        ibec = work / 'iBEC.disk1s8'
+        project.run([project.tool('iBoot64Patcher'), stock_ibec(project), ibec, '-b', arguments, '-n'])
+        spec = load_json(other.target_dir / 'ibec-patches.json')
+        ibec.write_bytes(apply_ibec_patches(ibec.read_bytes(), spec['patches']))
+        make_image(project, ibec, images / 'iBEC.img4', ticket, 'ibec', raw=True)
+        for name in ('iBSS.img4', 'devicetree.img4', 'sep.img4', 'kernelcache.img4'):
+            shutil.copyfile(swap / name, images / name)
+        from .kernel_ios17 import require_monitor_trailer
+        require_monitor_trailer((images / 'kernelcache.img4').read_bytes(), 'The storage-boot kernelcache.img4')
+        extra = [{'id': name, 'cdhash': cdhash, 'hash_type': 2, 'flags': 0, 'category': 0}
+                 for name, cdhash in installed['cdhashes'].items()]
+        merged, report = merge_trustcaches([(media_folder17(other) / 'trustcache-merged.bin').read_bytes()], extra,
+                                           version=2)
+        tc = work / 'trustcache.bin'
+        tc.write_bytes(merged)
+        make_image(project, tc, images / 'trustcache.img4', ticket, 'rtsc', raw=True)
+        (images / 'build.im4m').unlink(missing_ok=True)
+        record = receipt(project, images, STAGE, ticket, identity,
+                         {'version': other.profile['target']['version'], 'build': other.profile['target']['build'],
+                          'boot_args': arguments, 'root_volume': '/dev/disk1s8',
+                          'kernel_raw_sha256': kstage['raw_sha256'], 'pcie': 'e3',
+                          'trustcache': {'entries': report['entries'], 'size': report['size'], 'added': report['added']},
+                          'ibec_patches': [p['id'] for p in spec['patches']],
+                          'devicetree_patches': source.get('devicetree_patches', []), 'research_unverified': True})
+        check_images(images)
+        publish_replacing(images, destination)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    project.record('build-ios17', {'folder': str(destination), 'receipt': record})
+    from .console import say
+    say(f"iOS 17 storage-boot bundle built: disk1s8, e3 kernel {kstage['raw_sha256'][:12]}, trust cache "
+        f"{report['entries']} entries. RESEARCH, never booted.", 'success')
+    return record
+
+
+def boot_storage17(project: Project, *, port=2222, plan=False, wait_ssh=True):
+    """Boot the installed iOS 17 from disk1s8 (SEP-less first boot: RAM /var, Data never mounted, APFS read-only)."""
+    from .confirm import confirm_action
+    from .console import say
+    from .device import query_device
+    from .sshrd import a9_boot_sequence, check_images, forward, run_boot_steps, wait_for_ssh
+    from .kernel_ios17 import require_monitor_trailer
+    from .usb_timeline import UsbTimeline, label
+    folder = Path(project.stage('build-ios17')['folder'])
+    record = check_images(folder)
+    # Checked on the bytes that will be sent, so a bundle built before this guard (F1's) is refused too.
+    require_monitor_trailer((folder / 'kernelcache.img4').read_bytes(), f'{folder.name}/kernelcache.img4')
+    require(record['stage'] == STAGE, 'Not an iOS 17 storage-boot bundle.')
+    other = kernel_project(project)
+    installed = other.read_state()['stages'].get('install17-rootfs')
+    require(installed is not None, 'iOS 17 is not installed on this phone (install17 rootfs).')
+    cpid = project.profile['device']['cpid']
+    steps = [(kind, value) for kind, value in a9_boot_sequence(folder, folder, cpid, sep=True, ramdisk=False)]
+    say('iOS 17 storage boot plan (disk1s8, e3 kernel: APFS read-only, RAM /var, no Data, no SEP start):', 'title')
+    for number, (kind, value) in enumerate(steps, 1):
+        say(f'  {number:2}. {kind} {value if kind != "send" else Path(value).name}', 'info')
+    if plan:
+        say('Plan only: nothing was sent to the phone.', 'success')
+        return steps
+    confirm_action('Boot iOS 17 from the phone\'s storage (disk1s8). Its kernel keeps every APFS container read-only and '
+                   'never mounts Data; the first boot is text-only with SSH. A panic stays on screen.', 'BOOT IOS17')
+    identity = query_device(project, require_dfu=True)
+    require(identity['ECID'] == record['ecid'], 'Boot artifacts were created for another phone.')
+    project.run([project.tool('gaster'), 'pwn'], private=True, timeout=90)
+    project.run([project.tool('gaster'), 'reset'], private=True)
+    run_boot_steps(project, identity['ECID'], steps)
+    project.record('boot-ios17', {'commands_sent': True, 'ssh_verified': False})
+    say('Boot commands sent. Watch the phone: verbose text should scroll.', 'success')
+    if wait_ssh:
+        from .core import PortError
+        # USB timeline from bootx on (read-only ioreg, 1/s): tells "bootx refused" (Recovery throughout) from "kernel ran,
+        # stopped before USB" (off USB) from "kernel + USB up, userspace silent" (normal device, no SSH). An SSH
+        # "Connection reset by peer" cannot: the Mac's own iproxy produces it when nothing answers.
+        timeline = UsbTimeline(on_change=lambda at, modes: say(f'USB +{at:.0f} s: {label(modes)}', 'info'))
+        try:
+            with timeline, forward(project, port):
+                output = wait_for_ssh(project, port)
+        except PortError as exc:
+            # Soft USB-mode probe: after bootx, Recovery should be gone. Logging MODE (or "no-usb") stops us
+            # guessing from an unlogged manual check (F1 overnight: "still Recovery" was unverified).
+            mode = 'unreachable'
+            detail = ''
+            try:
+                probed = project.run([project.tool('irecovery'), '-q'], private=True, timeout=15)
+                detail = (probed.stdout or '').strip()
+                for line in detail.splitlines():
+                    if line.upper().startswith('MODE:'):
+                        mode = line.split(':', 1)[1].strip()
+                        break
+                else:
+                    mode = 'responded-without-MODE'
+            except Exception as probe_exc:  # noqa: BLE001 — best-effort diagnostics only
+                detail = str(probe_exc)
+                mode = f'unreachable ({probe_exc.__class__.__name__})'
+            usb = timeline.record()
+            project.record('boot-ios17', {'commands_sent': True, 'ssh_verified': False,
+                                          'ssh_timeout': True, 'post_boot_usb_mode': mode,
+                                          'post_boot_irecovery': detail[-800:], 'usb_timeline': usb})
+            say(f'SSH timed out. Post-boot USB mode: {mode}. USB timeline: {usb["verdict"]}. '
+                f'Read the phone screen (fb-ladder bands / held panic text).', 'error')
+            raise PortError(f'{exc} Post-boot USB mode: {mode}. USB timeline: {usb["verdict"]}') from exc
+        project.record('boot-ios17', {'commands_sent': True, 'ssh_verified': True, 'ssh_banner': output.strip()[-400:],
+                                      'usb_timeline': timeline.record()})
+        say(f'SSH over USB works on iOS 17 from storage: {output.strip()}', 'success')
+    return steps

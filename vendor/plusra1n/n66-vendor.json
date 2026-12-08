@@ -1,0 +1,1543 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/drift0x/plusra1n",
+  "commit": "e7445866a07d06470c9c1cc85aa1c8f2401da493",
+  "files": {
+    ".irecovery": {
+      "sha256": "25ca554dcb952a4ee2cc3e3b956aca72a5e6907e7adce1a320a3f44a40781e8a",
+      "mode": "100644"
+    },
+    "Darwin/Kernel64Patcher3": {
+      "sha256": "1ae2213347d2b3c3f0e6e2cb7beb547792f36c56b686c1ed9da871285d066b68",
+      "mode": "100755"
+    },
+    "Darwin/README.md": {
+      "sha256": "ce77a87da1e236b32e799e488ecaf4f2abeb83681e9ede54ad175a89b9a9eb55",
+      "mode": "100644"
+    },
+    "Darwin/gaster": {
+      "sha256": "f9f4ac865e1df7a1b1bb2ca1dafbc4b4b2f2c8e732bb984cd9e146337b09d980",
+      "mode": "100755"
+    },
+    "Darwin/gtar": {
+      "sha256": "185f794bce58dc25161ac445f10b46716e02e9fdec284a2373660e47aa931066",
+      "mode": "100755"
+    },
+    "Darwin/img4tool": {
+      "sha256": "e897737e026f10f887335192c32a2e193dd13113929b6892b3e4f478bbaae0ba",
+      "mode": "100755"
+    },
+    "Darwin/iproxy": {
+      "sha256": "3762471d4b90f92c31d81b7b7172278537ae7ef228bca7904e2d38e4a6680187",
+      "mode": "100755"
+    },
+    "Darwin/irecovery": {
+      "sha256": "316824d8cd32488904f813ad6db4f5bb9fbbfdf93217994180d3bdff69596a4c",
+      "mode": "100755"
+    },
+    "Darwin/ld64.lld": {
+      "sha256": "3dd3247e59905fcb338801b2903d89b6f28bfb5441621ac7fcf0c667ace172c7",
+      "mode": "100755"
+    },
+    "Darwin/lib/libLLVM.23.1.dylib.xz": {
+      "sha256": "177c8ebfba58bedd90401c0da932248c43f96c577f7e231e4507e25801abd26c",
+      "mode": "100644"
+    },
+    "Darwin/lib/liblldCOFF.23.1.dylib": {
+      "sha256": "752f56cbd7aeef293367cbd773ac53970d42047dd0b72287b15dd58d4ab41f31",
+      "mode": "100755"
+    },
+    "Darwin/lib/liblldCommon.23.1.dylib": {
+      "sha256": "6bd32a15fd4232ea70ce0c77bd2afc71686e970a2e1da913205aacbca5c25abf",
+      "mode": "100755"
+    },
+    "Darwin/lib/liblldELF.23.1.dylib": {
+      "sha256": "8b1ab1cb2351dad932f22473aa467ff8087b308794195e98a1341da34ed860b3",
+      "mode": "100755"
+    },
+    "Darwin/lib/liblldMachO.23.1.dylib": {
+      "sha256": "eef9bafff8de0961d7622cc39e90c43a31aa6051d0ecf48f30da08b817d4f0a0",
+      "mode": "100755"
+    },
+    "Darwin/lib/liblldMinGW.23.1.dylib": {
+      "sha256": "0a3eaca3103b433c6f5c35955a8d3a44216a6e1ecabb07f6ed6b9206628b810f",
+      "mode": "100755"
+    },
+    "Darwin/lib/liblldWasm.23.1.dylib": {
+      "sha256": "be0b2b1274de5b6df4822f9e9103294a3a414fd40c9c8912fa0ee0267d640d08",
+      "mode": "100755"
+    },
+    "Darwin/lib/libz3.5.3.3.0.dylib": {
+      "sha256": "5440188d7324447afc568ae12e061534724765eb03f8c38afa5a396a8d27fd6b",
+      "mode": "100755"
+    },
+    "Darwin/lib/libzstd.1.5.7.dylib": {
+      "sha256": "a067f797c29427f0bc9105be75d25557862ed5396560a44cebae47f88f73bdd9",
+      "mode": "100755"
+    },
+    "Darwin/licenses/GNU-tar-COPYING": {
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "mode": "100644"
+    },
+    "Darwin/licenses/GPL-3.0.txt": {
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "mode": "100644"
+    },
+    "Darwin/licenses/Homebrew-COPYING": {
+      "sha256": "f80329e58613ad669c0e73cb132d8060b9b2c55e339c73848068e4d1567f4627",
+      "mode": "100644"
+    },
+    "Darwin/licenses/Kernel64Patcher-edwin-LICENSE.txt": {
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "mode": "100644"
+    },
+    "Darwin/licenses/TrollStore-LICENSE.txt": {
+      "sha256": "d9f6fe60ff92a329c66757df641b1fed628adc26062c541145565a6de5eec037",
+      "mode": "100644"
+    },
+    "Darwin/licenses/gaster-LICENSE.txt": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "mode": "100644"
+    },
+    "Darwin/licenses/img4tool-LICENSE.txt": {
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "mode": "100644"
+    },
+    "Darwin/licenses/iproxy-COPYING": {
+      "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c",
+      "mode": "100644"
+    },
+    "Darwin/licenses/irecovery-LICENSE.txt": {
+      "sha256": "a1a33180d02960ab1c5de36cf20b1a2f0fe9888d83826ad263da5db52f1b183b",
+      "mode": "100644"
+    },
+    "Darwin/licenses/liboffsetfinder64-LICENSE.txt": {
+      "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lld-LICENSE.TXT": {
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee",
+      "mode": "100644"
+    },
+    "Darwin/licenses/llvm-LICENSE.TXT": {
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libimobiledevice-COPYING": {
+      "sha256": "7619c753cac95d4740220223bde48a032606fcaccde5e546f9bc444c81ab356d",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libimobiledevice-COPYING.LESSER": {
+      "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libimobiledevice-glue-COPYING": {
+      "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libplist-COPYING": {
+      "sha256": "7619c753cac95d4740220223bde48a032606fcaccde5e546f9bc444c81ab356d",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libplist-COPYING.LESSER": {
+      "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/libusbmuxd-COPYING": {
+      "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c",
+      "mode": "100644"
+    },
+    "Darwin/licenses/lockdown/openssl@4-LICENSE.txt": {
+      "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "mode": "100644"
+    },
+    "Darwin/licenses/pzb-LICENSE.txt": {
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "mode": "100644"
+    },
+    "Darwin/licenses/sshpass-COPYING": {
+      "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+      "mode": "100644"
+    },
+    "Darwin/licenses/z3-LICENSE.txt": {
+      "sha256": "e617cad2ab9347e3129c2b171e87909332174e17961c5c3412d0799469111337",
+      "mode": "100644"
+    },
+    "Darwin/licenses/zstd-COPYING": {
+      "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
+      "mode": "100644"
+    },
+    "Darwin/licenses/zstd-LICENSE": {
+      "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
+      "mode": "100644"
+    },
+    "Darwin/manifest.json": {
+      "sha256": "8a3c6eeb62a70d49345beca4fe7f8da06da76d010753daee683a1915bafe2427",
+      "mode": "100644"
+    },
+    "Darwin/pzb": {
+      "sha256": "b56d6d8c85999fc351a5fea2cbb6b19b56fb24975be55bc1221534a7cc704312",
+      "mode": "100755"
+    },
+    "Darwin/source-recipes/libimobiledevice-glue.rb": {
+      "sha256": "4d39820914bcbaefcb1dd41df417beed1c743d5e555e6b4b6aef880c1d0e8426",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/libimobiledevice.rb": {
+      "sha256": "90a5d750f7578b56c7d5fc7ad259ab7ddcdb4278798f9d5cb8680f378475869d",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/libplist.rb": {
+      "sha256": "7cdf2b5180b9b458868d78792402f2643a2be1ed776d346ca32b2238ad51fccc",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/libusbmuxd.rb": {
+      "sha256": "2037e3e1f7a1628effdf85b29e294553e9b8d191de71df57f75871773c2f8dc7",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/lld.rb": {
+      "sha256": "4b1b602df548b5b79950c5e8a6596794464af1a2cda6d00e9acb2ad9271cd680",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/llvm.rb": {
+      "sha256": "fb0a227eda39c1eb80a97b8515e6bf031bd2cd5eb59afda4cdabdf3bfa2cbfc8",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/openssl@4.rb": {
+      "sha256": "7ff5915f10c5e950f35e65471fae7e04711bc962689f1369e646e2f68b41b19d",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/z3.rb": {
+      "sha256": "36d43fe080a86ae43890d8a001063f34a2beda65102f1292f3526f17481cf25b",
+      "mode": "100644"
+    },
+    "Darwin/source-recipes/zstd.rb": {
+      "sha256": "9a9b0183896886e82b915af4db576f27d34d1cee7757d6c5beb0e1eb74c68e0d",
+      "mode": "100644"
+    },
+    "Darwin/sources.json": {
+      "sha256": "a76cd17e122325addc6e80ed4af0d7d106802f73cd1a1c27a740beb704a27523",
+      "mode": "100644"
+    },
+    "Darwin/sshpass": {
+      "sha256": "b1b7d11fac3c2f63ec72a021014234d3d0d1ec15433d26bd674c7c3a3fbdb310",
+      "mode": "100755"
+    },
+    "LICENSE": {
+      "sha256": "8c979dd6c794fa2d04dba0c42f5507a03130d4c5e6ee00b4bc4ce72311775f6d",
+      "mode": "100644"
+    },
+    "THIRD_PARTY.md": {
+      "sha256": "b29fcdb314d4b3d48bbaff1c8bc3aea97168640eb4da1cbd637c4c49252983dd",
+      "mode": "100644"
+    },
+    "inputs/ipsw/README.md": {
+      "sha256": "16e7ef1adfbdde47121a9c6c712902e717525b00d4a752021444311a57ae2f14",
+      "mode": "100644"
+    },
+    "profiles/battery-bindings.json": {
+      "sha256": "f800b6368952abed7cc758ab7cf4920cffe0f1f9f21f7338b543643de973ffe9",
+      "mode": "100644"
+    },
+    "profiles/d10-20b82.json": {
+      "sha256": "2df3217081baf8612ee5f1be202f57ce538b42591645b2199509a6a52025ad4c",
+      "mode": "100644"
+    },
+    "profiles/d2333-bindings.json": {
+      "sha256": "b2c2547ac2b03121ebaa9acd041383a0ddeb0fb3c29f7ef7cb3021e49359a42e",
+      "mode": "100644"
+    },
+    "profiles/dependencies.lock.json": {
+      "sha256": "8e083a960a1598215c796b1374407e5d863e55c158c0ccd67295e84a51e62ff2",
+      "mode": "100644"
+    },
+    "profiles/homer-consumer.json": {
+      "sha256": "3d2e361dd1d2c10fa9400a5d13002dbabdaaa21c0929d4e2374338460badd4bc",
+      "mode": "100644"
+    },
+    "profiles/homer-management.json": {
+      "sha256": "433855c2d731c9683044d2285c13fec6cc76cfcf14133ae87190fecd027d5bfd",
+      "mode": "100644"
+    },
+    "profiles/homer-uart-abi.json": {
+      "sha256": "586f8ae995aa156f4145df9e36d79f961f68e0bfe3f18b8520d3f10f14bdad49",
+      "mode": "100644"
+    },
+    "profiles/kernel-reference.json": {
+      "sha256": "a0bdd0aca003cd874956a790bbb0a151a2d6c53226cf3bcd27ee3019bb3e564e",
+      "mode": "100644"
+    },
+    "profiles/kernel-stages.json": {
+      "sha256": "76a84bd12f466e1084bc57b5eb2d8297aef8965a85d053a323843978cd479caa",
+      "mode": "100644"
+    },
+    "profiles/maggie-abi.json": {
+      "sha256": "3d2755d536e9c4843f9be20f111ad126f0621a70cc01bdda4374b6be1eff1fbd",
+      "mode": "100644"
+    },
+    "profiles/microphone-abi.json": {
+      "sha256": "985ae41f057e7418462a3d6cbcfd662ba7d95adf8ce9ec8c3b6e13aab857197e",
+      "mode": "100644"
+    },
+    "profiles/microphone-switch-abi.json": {
+      "sha256": "1ecb9a6db3c32700637e77a1f552f70b2f9b0aad25d18967583f1e0c7362703f",
+      "mode": "100644"
+    },
+    "profiles/rootfs-recipes.json": {
+      "sha256": "17a54152cc836bfe776d67fd00562de64a7d29b60be8410ed3cd6e26dcec50d6",
+      "mode": "100644"
+    },
+    "profiles/rootfs-reference.json": {
+      "sha256": "dc601bd3d7468c1fed3a292a7e524e0f3d48daf1d6e16ed588214fe198763e42",
+      "mode": "100644"
+    },
+    "profiles/sources.lock.json": {
+      "sha256": "3bd5d65caff650eee1e2924daf4f54ec4e32988414f8dcf5061562b20bfdf4a1",
+      "mode": "100644"
+    },
+    "profiles/stock-resources.json": {
+      "sha256": "b695066083ba41305973ee6b28f1eb7203b4a252033ecd1a7fe73c9ed88e183c",
+      "mode": "100644"
+    },
+    "profiles/targets/21A329/kernel-reference.json": {
+      "sha256": "77f67b98116db8d78122b8598ad03045bed2639e06adefa05cdb260ca476ad5b",
+      "mode": "100644"
+    },
+    "profiles/targets/21A329/kernel-stages.json": {
+      "sha256": "6cff975a22673c9d73f949a9f41fd443e0a69096266fbf3085ab97d1ced906dd",
+      "mode": "100644"
+    },
+    "profiles/targets/21A329/sources.lock.json": {
+      "sha256": "c4209e5f4f434a78dea6b12a4115928be88beb66102d3406d2c8fe54122fb29f",
+      "mode": "100644"
+    },
+    "profiles/targets/21A329/target.json": {
+      "sha256": "314477991a909ccc2ea7653ff4c170b477f2f31294aee4cef52778d9b585051d",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/base-sites.json": {
+      "sha256": "c0b5901a3ebcb296f1159513aca819365fae7895ed9be31eec62e9de446e2165",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/cs35l19-abi.json": {
+      "sha256": "b14dba3c8b164437f30c5e429041501d37af9b801b8f5c242bbc7b37346205eb",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/cs42l71-abi.json": {
+      "sha256": "15d9841053fbda83cc5562e80a6d34b2cc93b62a20a498ef4a36ac20f41ee31f",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/d2255-bindings.json": {
+      "sha256": "6cac4f41f7183322360ff4e9f19e1a315fcb319c296fc5faedf73b591d9f237d",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/devicetree-patches.json": {
+      "sha256": "baa402ef957ecb4ac6d1c502c8bdc70e484d0ec4ac94e4269a02c68002eb3fc2",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/kernel-reference.json": {
+      "sha256": "28e789773511bd1b550492c961098c82eea4c32570907d0d72f35b2064fa70cc",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/kernel-stages.json": {
+      "sha256": "b9b67a654023f17ca6b1b07b5d8957f5a3658e9271a8306458ce55779a8e0a75",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/rootfs-recipes.json": {
+      "sha256": "590160edc843271705de66f1252447e490055a42b3ea1badc4c0c145ff888ea5",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/rootfs-reference.json": {
+      "sha256": "8a697c147c68dde388250e44f853391f21be8216040c2703600f334ee73cc8c3",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/sn2400-bindings.json": {
+      "sha256": "11d3f41ac96c88072bcf2097abf1490a175bace6b996d18deb9e2a8f7f10e541",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/sources.lock.json": {
+      "sha256": "427512dc9bc16df1ce3e4c6c98e3e76f64d48f1119337e9ef5ac1ffdd9e68bce",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/stock-resources.json": {
+      "sha256": "c2b70b1e0db59cf124d3fee7cc735bc5b7803d95e71124ce505cc91d3f5ed00a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20B82/target.json": {
+      "sha256": "d9851d900bba211137583cf33fcae9ad7e9addf5ecbba55131a81c0d77f92155",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/base-sites.json": {
+      "sha256": "9f8b3f1e01dddba9f65987f1a9692c3b56cd3da50acd111fc1185121fad85814",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/cs35l19-abi.json": {
+      "sha256": "d8e441e33cad7fcecdfb2f64d44bc323d134b47b699ce3d0585cfcc1c8a91a48",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/cs42l71-abi.json": {
+      "sha256": "8e193595c4085d8c1fb421e81df0245b448bbdf57e8696fd9d4e27be9e3f9ed3",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/d2255-bindings.json": {
+      "sha256": "6aec3de2c1ed1f16fdb43ad2828cd7b7ca35112fe87983f3bd5bb4e36d84f6d9",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/devicetree-patches.json": {
+      "sha256": "baa402ef957ecb4ac6d1c502c8bdc70e484d0ec4ac94e4269a02c68002eb3fc2",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/kernel-reference.json": {
+      "sha256": "bf4a1387781c31311217a6c5c7c4022b82312f0cad1ed8379729393d064cf35c",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/kernel-stages.json": {
+      "sha256": "6357c499492c76ebe38913137e928b72486106201c5ce7d1da92dee589828230",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/rootfs-recipes.json": {
+      "sha256": "c275f8b60f6c9b7bb737da259cd0c382371eaee87fb8aa658fddfec0a8a80110",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/rootfs-reference.json": {
+      "sha256": "886f4a53dbcfca17de8deebeb02495037c383ea0a269bb348c9f6bd508fe3619",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/sn2400-bindings.json": {
+      "sha256": "724e37b2b72b9f0345759b7b80887443aa4e86807836f5aa879c7791ad802c21",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/sources.lock.json": {
+      "sha256": "29bd87538c101853c79493a04b4d93e9aa5ef4065699a009ba7e07b96ebc6e05",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/stock-resources.json": {
+      "sha256": "c2b70b1e0db59cf124d3fee7cc735bc5b7803d95e71124ce505cc91d3f5ed00a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392/target.json": {
+      "sha256": "776c7ae4400c2bb466e5222dfb705453cce6332e1847a89116cba48437fa73d7",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392nk/sources.lock.json": {
+      "sha256": "0caba96cb298c846c2468952a35633c27f4572ac5fae369458858b5d25e00549",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-20H392nk/target.json": {
+      "sha256": "6a249b1fa05b8f3d7a147c18fa945feb0ed0dabaa18b8c7f4a7a630bd89aeaa5",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/a10-cpu.json": {
+      "sha256": "f605adb568991c6ade4d25578689555feaab0e90eaa1e3935737641d9d21fe79",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/a9-errata.json": {
+      "sha256": "16f1a4d2954ebfe7cd27c8073006ad7b11d474247d5590684eb4911c229c30f3",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/ctrr-disable.json": {
+      "sha256": "8527103f518575d615e1a145ffa52c4fa91e0250205971e0e52c04386e09225f",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/d2255-bindings.json": {
+      "sha256": "f6e65a63a40f652fb79b62e466353339d35eed39a195adcaf41ca869cef26fb8",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/devicetree-patches.json": {
+      "sha256": "b81cb406f227d6a7eed90d7618ac3d7d2550f659fc3642d10525b9c826d8cd05",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/display-graft.json": {
+      "sha256": "b239af71238daf58e64df6846247a9de1e4a129f68a1a7efb2f778cc4f55fd2a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/display-rehost.json": {
+      "sha256": "ee805bafd68ec732a5e8fff1d3ca6794e75e3776e62a2f0da961697ecb185f13",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/fb-ladder.json": {
+      "sha256": "450a53d19b00842cee88301b86bde4756c9436ccf1c2e07f7ad744f42509da8a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/gpu-rehost.json": {
+      "sha256": "e230c964497cce9403986aad0fd660779c8a6f77b3be04289753d7c8e7b63179",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/ibec-patches.json": {
+      "sha256": "1f9625eff118bf610bd6316167c95753391b02ba7d1cf1b55bc5ade98d89e265",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/install17.json": {
+      "sha256": "7c5f300dc96f306f84258ea184eb2fb84ca26e97465eb015c43e10d2973cdbcc",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/monitor-patches.json": {
+      "sha256": "bd60b6ad9814be0392dc30abfbc943ef69d3ed806d368a2456f24ab8b8967e5d",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/pcie-rehost.json": {
+      "sha256": "2f8d2aea856b72dcec08b499fa4733b9a1b0d5814ccd447e7371726434eed52b",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/ramdisk-extra.json": {
+      "sha256": "037c6dcf85ed91a2eefde710eae49838863dc84d8180c8446b141d3c0d66cf06",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/rehost.json": {
+      "sha256": "a27db97838af745f5a17572c2904468ae5be42d79df5e18d17cfe6bcd813f3a4",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/rootful-17.json": {
+      "sha256": "53f1cf69da7168cce7fab5b973abe668cf2ee0bc275edd39fbbdaa66e647ade2",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/sn2400-bindings.json": {
+      "sha256": "abc3f2480a4104451f35b18b3043e47c68c4faf6f2b6207d8d6b7f6011330f9a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/sources.lock.json": {
+      "sha256": "3ce9df822cd7eaa91d06e6fa87426140b685c52225a6e14e6cf79aba237f1b01",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/target.json": {
+      "sha256": "f92d7d065adefe375bb56ee593660760b0aea3bee7086a750468b5bfc452d463",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/trustcache-extra.json": {
+      "sha256": "6e1fa297db36fcd9700dbd230f677ba768c25c536733cb3730ddf6bb08fbb94e",
+      "mode": "100644"
+    },
+    "profiles/targets/n66ap-21H461/userland17.json": {
+      "sha256": "83bc48415c09343ecda647891d3a95e833bf17af191a677cee4adec9ccb5fd40",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/base-sites.json": {
+      "sha256": "c0b5901a3ebcb296f1159513aca819365fae7895ed9be31eec62e9de446e2165",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/cs35l19-abi.json": {
+      "sha256": "b14dba3c8b164437f30c5e429041501d37af9b801b8f5c242bbc7b37346205eb",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/cs42l71-abi.json": {
+      "sha256": "15d9841053fbda83cc5562e80a6d34b2cc93b62a20a498ef4a36ac20f41ee31f",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/d2255-bindings.json": {
+      "sha256": "6cac4f41f7183322360ff4e9f19e1a315fcb319c296fc5faedf73b591d9f237d",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/kernel-reference.json": {
+      "sha256": "28e789773511bd1b550492c961098c82eea4c32570907d0d72f35b2064fa70cc",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/kernel-stages.json": {
+      "sha256": "b9b67a654023f17ca6b1b07b5d8957f5a3658e9271a8306458ce55779a8e0a75",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/rootfs-recipes.json": {
+      "sha256": "e75fca81335629fc024b918b00a43bd2bcac6caaa5bbd126d009cc479a08ff50",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/rootfs-reference.json": {
+      "sha256": "e59926614e63f54bdc762b7840fdb4173721aa619585284cb846859fa8f9d99c",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/sn2400-bindings.json": {
+      "sha256": "11d3f41ac96c88072bcf2097abf1490a175bace6b996d18deb9e2a8f7f10e541",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/sources.lock.json": {
+      "sha256": "16fc496d438dcb61bf0e75dfccbf16798cd01fe8921ca172e034064b3b46da5f",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/stock-resources.json": {
+      "sha256": "dea9140993d2d76733e1ed006171b4862762d6b03d0a61064a516a9e2eb245a4",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20B82/target.json": {
+      "sha256": "9226e6dc74eddd45d4ba877568fe61864cddbae6f131bdf440ba50f95f2c728b",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/base-sites.json": {
+      "sha256": "9f8b3f1e01dddba9f65987f1a9692c3b56cd3da50acd111fc1185121fad85814",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/cs35l19-abi.json": {
+      "sha256": "d8e441e33cad7fcecdfb2f64d44bc323d134b47b699ce3d0585cfcc1c8a91a48",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/cs42l71-abi.json": {
+      "sha256": "8e193595c4085d8c1fb421e81df0245b448bbdf57e8696fd9d4e27be9e3f9ed3",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/d2255-bindings.json": {
+      "sha256": "6aec3de2c1ed1f16fdb43ad2828cd7b7ca35112fe87983f3bd5bb4e36d84f6d9",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/kernel-reference.json": {
+      "sha256": "bf4a1387781c31311217a6c5c7c4022b82312f0cad1ed8379729393d064cf35c",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/kernel-stages.json": {
+      "sha256": "6357c499492c76ebe38913137e928b72486106201c5ce7d1da92dee589828230",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/rootfs-recipes.json": {
+      "sha256": "7645bcbee7485e7b0bc41c769dd2a6e4cc2f0647f6cb9167b1389ee765170049",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/rootfs-reference.json": {
+      "sha256": "84d54e1917ac8e0cf138e9d83806499706e2fcdd1765ad1d67fcf35a55bab062",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/sn2400-bindings.json": {
+      "sha256": "724e37b2b72b9f0345759b7b80887443aa4e86807836f5aa879c7791ad802c21",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/sources.lock.json": {
+      "sha256": "07f08ee28f2659bcf97687db0434405bec1f51b7e89f267de6b62856a7225636",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/stock-resources.json": {
+      "sha256": "dea9140993d2d76733e1ed006171b4862762d6b03d0a61064a516a9e2eb245a4",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392/target.json": {
+      "sha256": "097211895d51faa8730030bdaec988e62e46ac10c13373a3d310c24138720087",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392nk/sources.lock.json": {
+      "sha256": "0caba96cb298c846c2468952a35633c27f4572ac5fae369458858b5d25e00549",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-20H392nk/target.json": {
+      "sha256": "6c86ce6e757f24d9879bd24bad52e099780c683f4b4610e8e4513ea62ed5aa6a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/a10-cpu.json": {
+      "sha256": "f605adb568991c6ade4d25578689555feaab0e90eaa1e3935737641d9d21fe79",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/a9-errata.json": {
+      "sha256": "16f1a4d2954ebfe7cd27c8073006ad7b11d474247d5590684eb4911c229c30f3",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/ctrr-disable.json": {
+      "sha256": "8527103f518575d615e1a145ffa52c4fa91e0250205971e0e52c04386e09225f",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/d2255-bindings.json": {
+      "sha256": "f6e65a63a40f652fb79b62e466353339d35eed39a195adcaf41ca869cef26fb8",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/devicetree-patches.json": {
+      "sha256": "b81cb406f227d6a7eed90d7618ac3d7d2550f659fc3642d10525b9c826d8cd05",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/fb-ladder.json": {
+      "sha256": "450a53d19b00842cee88301b86bde4756c9436ccf1c2e07f7ad744f42509da8a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/install17.json": {
+      "sha256": "7c5f300dc96f306f84258ea184eb2fb84ca26e97465eb015c43e10d2973cdbcc",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/monitor-patches.json": {
+      "sha256": "bd60b6ad9814be0392dc30abfbc943ef69d3ed806d368a2456f24ab8b8967e5d",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/ramdisk-extra.json": {
+      "sha256": "037c6dcf85ed91a2eefde710eae49838863dc84d8180c8446b141d3c0d66cf06",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/rehost.json": {
+      "sha256": "a27db97838af745f5a17572c2904468ae5be42d79df5e18d17cfe6bcd813f3a4",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/rootful-17.json": {
+      "sha256": "53f1cf69da7168cce7fab5b973abe668cf2ee0bc275edd39fbbdaa66e647ade2",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/sn2400-bindings.json": {
+      "sha256": "abc3f2480a4104451f35b18b3043e47c68c4faf6f2b6207d8d6b7f6011330f9a",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/sources.lock.json": {
+      "sha256": "3ce9df822cd7eaa91d06e6fa87426140b685c52225a6e14e6cf79aba237f1b01",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/target.json": {
+      "sha256": "9223760784fd5a4c4552a964dcffdf8a1548a8117ee8e22b50498d80a9206376",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/trustcache-extra.json": {
+      "sha256": "6e1fa297db36fcd9700dbd230f677ba768c25c536733cb3730ddf6bb08fbb94e",
+      "mode": "100644"
+    },
+    "profiles/targets/n66map-21H461/userland17.json": {
+      "sha256": "83bc48415c09343ecda647891d3a95e833bf17af191a677cee4adec9ccb5fd40",
+      "mode": "100644"
+    },
+    "profiles/toolchain-reference.json": {
+      "sha256": "fae8cdecd391e6821f5138a9bdc1c3b0c871d5567ac4ba058f9fc074e19248c2",
+      "mode": "100644"
+    },
+    "profiles/virtualmca-bindings.json": {
+      "sha256": "1f3f8589b4a3edf9e4101bcc5470c4e3a240b2738e3f315830fae8e585e0dfeb",
+      "mode": "100644"
+    },
+    "pyproject.toml": {
+      "sha256": "8a056160d966e5d2e842113065fd5e024248c9edc39e582405afd1a5d1052787",
+      "mode": "100644"
+    },
+    "resources/README.md": {
+      "sha256": "f45400e813ba7c13828c5362754c407d361d744ec7509d3101500b6d4a397887",
+      "mode": "100644"
+    },
+    "resources/bootlog/capture.sh": {
+      "sha256": "537d4130e3d1109981c6cfe9c6dfd2f79752a24ce928e2b67a6d38a9de85278a",
+      "mode": "100644"
+    },
+    "resources/kernel/ag1_pmu_sample_guard.s": {
+      "sha256": "254ca855c337a5815f04615f0ae29291028cf7a9addccee41bf7192a8c78c8ff",
+      "mode": "100644"
+    },
+    "resources/kernel/au5_aop_decode.c": {
+      "sha256": "4aee937ea8e13a99e574cf755ccbe0e3f879914ba73a5a2c1643f7af25fbdc1a",
+      "mode": "100644"
+    },
+    "resources/kernel/au5_aop_decode.s": {
+      "sha256": "eaf7446472e6936d4b745147760376bfe29db137d1dbcc4df80e330bfc1db99a",
+      "mode": "100644"
+    },
+    "resources/kernel/ch2_green_trace.s": {
+      "sha256": "63cda90796b815e6cc35a6a4219b48a1105d98a353f7398c7c8bc5e44b01bd28",
+      "mode": "100644"
+    },
+    "resources/kernel/hc3_button_commands.c": {
+      "sha256": "1a6fe2ab48f24158d828671ff5b705c40b6992700a57bb556d480f385f835949",
+      "mode": "100644"
+    },
+    "resources/kernel/hu9_homer_decode.c": {
+      "sha256": "604b8ff860b4822113253c889f13290cec20dd90fe1b047fda9895b59fc4748d",
+      "mode": "100644"
+    },
+    "resources/kernel/microphone_panic.s": {
+      "sha256": "5d41f638cf5b67e679b02fc0798ee85b5529bd21df069cea6048a6736053b844",
+      "mode": "100644"
+    },
+    "resources/kernel/panic_overlay.c": {
+      "sha256": "44cfcb9026811bb36e7999a5264c4513a006b3113885afcd778582e2be0a52d5",
+      "mode": "100644"
+    },
+    "resources/kernel/panic_overlay.s": {
+      "sha256": "8d37859f79225c1457fd6a5f6992724aaf1558fb7f2477d8a95a530e4abc717d",
+      "mode": "100644"
+    },
+    "resources/kernel/panic_text17.c": {
+      "sha256": "2c1778092abadb56ba26275a3a323bf9902eb921c05852ec7574241fcc7a4d0a",
+      "mode": "100644"
+    },
+    "resources/kernel/panic_text17.flat": {
+      "sha256": "fbf96ab2c8386420a2023f58cf36945907c1b21fa10196f4d80d0f77d1ce7aae",
+      "mode": "100644"
+    },
+    "resources/kernel/panic_text17.s": {
+      "sha256": "c6cc8c763e94ff2129bcda42fe4abc94c5866a579debf87c40a5b46f8ff7bf9b",
+      "mode": "100644"
+    },
+    "resources/login-profile": {
+      "sha256": "3ba2c4ffadf6d6ea3a3d94eeaaaf48ab74dc2bd07d14aca8e1b565129ab48ce1",
+      "mode": "100644"
+    },
+    "resources/prebuilt/ramdisk/plusra1n-bootlog-8170f45a2198901835455868": {
+      "sha256": "d73c5a3e6769d790d91f3199224a82f8bfc3a3a0da41bbf20e39b9926fa9dc6d",
+      "mode": "100644"
+    },
+    "resources/prebuilt/ramdisk/plusra1n-dmesg-c882c51c8406b89ffd2d3472": {
+      "sha256": "b20e85e36b97db7060b7ff0db81e4bb8df393aaece23ec4da9420095c0bf0981",
+      "mode": "100644"
+    },
+    "resources/prebuilt/ramdisk/plusra1n-statfs-d01256d33394cbe65b49e79e": {
+      "sha256": "4f455c10b7f60ee49957d58a510d15fc084b67bbdea4b0a5a3ec16fb0ea073d6",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/05c7307e711247a8418e078e.json.bz2": {
+      "sha256": "934582cba442a19dcff55d9869659b1233c45a3cac4702fc6c75d92f7ac9d73f",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/06c75c649b2f9b2cb2657987.json.bz2": {
+      "sha256": "581dbb5fd50ab6d7bbb89907a546e774b7d1c8cc5d9998775082603d013ec1c8",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/0a06e9b3aebb459546a5992d.json.bz2": {
+      "sha256": "c7665d3138a705f3c11dee4fbeb9e49fbc399be242290d039a958cd5268418ff",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/0de1eca69dd3afc29914c681.json.bz2": {
+      "sha256": "0de1eca69dd3afc29914c681705fe239e9ae34bea3d1b18bcd3f3a26f65f3ae3",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/0f413fc5aa523f3921080909.json.bz2": {
+      "sha256": "0f413fc5aa523f39210809091471908f2c9ab540fc7f4ef30985baf1c59f1cc6",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/12721348070ba0d0713d45ee.json.bz2": {
+      "sha256": "12721348070ba0d0713d45ee190dc7a65c1fa887bd89160e0d8084007de487d9",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/147d62b1b38a9aba000a6b4e.json.bz2": {
+      "sha256": "f7315d14e16e3176acc5f1b9039ab72961fb7eddae71f90af2b3916c8e3cf602",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/1f798ae2cc0b392caac9a18b.json.bz2": {
+      "sha256": "1f798ae2cc0b392caac9a18b40f0e9c41f98c6f590973b2ec49e4d694639a92f",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/4671363ef48d5a806b435e56.json.bz2": {
+      "sha256": "47afaffb76c0f740098edccfade5a8cec2a47911ae6de061194b5bd20e353856",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/5faaefb5f785ed9bc3f22d8a.json.bz2": {
+      "sha256": "11e5af69ac6cb190c54c8f3136796c18c22793174e750ee16437e4cab5f13ded",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/63aeb3c99cfe7b0174d7841d.json.bz2": {
+      "sha256": "63aeb3c99cfe7b0174d7841d5726b4b5ba79ba0e0dd3a9fd6cada4efbdef4773",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/69a2d5d9f4463f6a87f4bf3b.json.bz2": {
+      "sha256": "69a2d5d9f4463f6a87f4bf3b02f885b6d658372fdc137eaa8124c33d263ad2d8",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/791b7cc39604d1e80169a7cb.json.bz2": {
+      "sha256": "54e2bfd41edf6548fc065431fe1a95a9de51fb399a9e388856164a5f3b427a5b",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/88724d976a120be837eaeb9a.json.bz2": {
+      "sha256": "88724d976a120be837eaeb9af000f5cb32db49fa39c9ce3ed4086e3dcd895c5e",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/9489774f3711da5f57be6f2a.json.bz2": {
+      "sha256": "f94e61a8e0306c02c8e3438f9d81752675b389a669f43402792f9a8b5f18209b",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/9c504de015bb909931887beb.json.bz2": {
+      "sha256": "9c504de015bb909931887beb279cdc3cf38b526ad54b62e35af89f4b2dd278f5",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/a29f8debaa1e696e016523e9.json.bz2": {
+      "sha256": "bd5010ca039cb37c04a8a65ce10947ba143106e6e4b6f38dc66b7aa05c343f13",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/a2d2340c9c3176d9e84c32b8.json.bz2": {
+      "sha256": "a2d2340c9c3176d9e84c32b85ea67324c78bda4bb5f6a5e8b4c923b1bf773d5e",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/ac18076df91c4bb4cde98a5c.json.bz2": {
+      "sha256": "bd3ec1815a12cf09769e05e24cc8f4ae33d7b3aba476d37c2ce122b982de78bc",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/b58771e6c6bbf44469af9041.json.bz2": {
+      "sha256": "b58771e6c6bbf44469af904182cf74741e69c0b9264933acb056435dbeb042f1",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/bedb185bc857e63f498e1f94.json.bz2": {
+      "sha256": "9ea4ea756d1d512ef169514453303302d3b4fe3c02054f05144e02faf9f08095",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/bfcd91a9212d3e7845733549.json.bz2": {
+      "sha256": "3170cf2ee3777166e9d2ec5f2c4336383a57687d87ebceb042f9d30b6df40ce4",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/c3456ff0f50b8f52b57026ca.json.bz2": {
+      "sha256": "ef1f935718bfb4fb705e2976da0cd4d72d5877d988c9f2302d8979fd44b9b297",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/cc76a36ca19cea3d05dd764b.json.bz2": {
+      "sha256": "e44c276466673d2a337494508bb2bc0faf57878d4301ae83d2cf45d6ce8e415c",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/d2610796886fd39a26e1f5d7.json.bz2": {
+      "sha256": "d2610796886fd39a26e1f5d71e23a738903c7f74dc538cf1b98e12da99d6d461",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/d61e1610e11608034982bb19.json.bz2": {
+      "sha256": "991f02f0f777717657c2f46ed7e88338f57407176e7b410b7b3211155e979db5",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/ddd484d56b5f4f9da69bc0aa.json.bz2": {
+      "sha256": "86c409b5e0160bb4b060b06116d5f149de4b08201271400b51922440c2bf1452",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/f5db5f6be02abaeb652eaf3f.json.bz2": {
+      "sha256": "f5db5f6be02abaeb652eaf3ff1acde32e7ca5f6426b4f170b9609649c04d4751",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/f74e80e0f01fdf76a462aef6.json.bz2": {
+      "sha256": "b286a8d41707a8fa71c0c26044bd8fd026296684bc7678a1f0110640d5a54395",
+      "mode": "100644"
+    },
+    "resources/rootfs/deltas/fa4c30e1b9ef3b4fe59b7ce7.json.bz2": {
+      "sha256": "fa4c30e1b9ef3b4fe59b7ce7072f03cfe087124bfa12e280a15b690c0b972d53",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/PlatformConfig/iOS/pinotnoir-PlatformConfig.plist": {
+      "sha256": "c029eae52f8c41de951ddfd0b0a003e176835bd37609ba1fb8510bf3157f1ac6",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/System/Library/LaunchDaemons/com.plusra1n.ssh1.capture.plist": {
+      "sha256": "db02f636b170d2a247a128bce23f2039b65c3bfabe4e834443e14164da848841",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/System/Library/LaunchDaemons/com.plusra1n.ssh1.plist": {
+      "sha256": "4cefb4e3e3c4f8eb73dc939a549cfd73440cd9ae3e5e59d5544ff938b6d3028d",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/System/Library/LaunchDaemons/com.plusra1n.ssh2.ioreg-native.plist": {
+      "sha256": "6bcc3feed7cc5e06ae8792f9da20116739e44a254a0b0d68d357809ed89a795a",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/private/etc/profile": {
+      "sha256": "3ba2c4ffadf6d6ea3a3d94eeaaaf48ab74dc2bd07d14aca8e1b565129ab48ce1",
+      "mode": "100644"
+    },
+    "resources/rootfs/files/usr/local/libexec/ssh1/capture.sh": {
+      "sha256": "959cf0b6a81388de413e8c94423cea54fbd551aa657534ae1d931c7b4de5d712",
+      "mode": "100644"
+    },
+    "resources/ssh-transport.sh": {
+      "sha256": "0bda9adeb19b22831eb89fe82e969b5efff7fdf1fd748cb73dab0ceafb42fe0f",
+      "mode": "100755"
+    },
+    "resources/sshrd/README.md": {
+      "sha256": "d93557afb901381e35de52a420ec674fd4e4a8cadb61505861315d19a927676a",
+      "mode": "100644"
+    },
+    "run.sh": {
+      "sha256": "948873835b106317944aa825e411aa422fc5dcfd94351719548506cef7b7be1c",
+      "mode": "100755"
+    },
+    "src/plusra1n/__init__.py": {
+      "sha256": "ed28c2fb7f3bc817e5c246ccde26f7362bae2f2ff8bfd1a356a6989907862a24",
+      "mode": "100644"
+    },
+    "src/plusra1n/__main__.py": {
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "mode": "100644"
+    },
+    "src/plusra1n/accessibility.py": {
+      "sha256": "0b172f84b73c8d66dc106917ff970bc8028bd52f2f18f92934ca9e0b2c506ec6",
+      "mode": "100644"
+    },
+    "src/plusra1n/assets.py": {
+      "sha256": "f7f5be74d068b01dac6c58f7e808e54160bd8e18c4bede5eefaa37b68736693a",
+      "mode": "100644"
+    },
+    "src/plusra1n/boot17.py": {
+      "sha256": "e1a3533b9ef9accfa5a95eaa9e58d757fe7dcbafef2394ee13033fb42cb67920",
+      "mode": "100644"
+    },
+    "src/plusra1n/bootlog.py": {
+      "sha256": "a1627990da18b5da78ce490df7f73b1cd98b32388d3510d77748e5f6c557f201",
+      "mode": "100644"
+    },
+    "src/plusra1n/clean.py": {
+      "sha256": "0112f23024a0e39aad68a428fe1799f15cf33c018718da0c35ad2c51e62cd977",
+      "mode": "100644"
+    },
+    "src/plusra1n/cli.py": {
+      "sha256": "032b045cc09d726b934a5ca0cfc72fd0505a98fa71b5ffc751dc485e2c5aa871",
+      "mode": "100644"
+    },
+    "src/plusra1n/confirm.py": {
+      "sha256": "496c05b16a08544acf703e8cae67b6807187a50f14655cb4c4215ada8086828b",
+      "mode": "100644"
+    },
+    "src/plusra1n/console.py": {
+      "sha256": "d06e98c56615d6652439c8381909efbab376c014a08be8e95d9a8c79d9c0d0a2",
+      "mode": "100644"
+    },
+    "src/plusra1n/core.py": {
+      "sha256": "3caf360ecc72fc661f127bcbef1b7f0a2eeaeba01f3c7258f209f76692ec89f4",
+      "mode": "100644"
+    },
+    "src/plusra1n/dependencies.py": {
+      "sha256": "966e3dea3a40f13869bc3e373054748bfbc3038f943ff67abdb09f624a531f4c",
+      "mode": "100644"
+    },
+    "src/plusra1n/device.py": {
+      "sha256": "4581843a5fc06831a57361db16519d9abfa6efaee8633b5e47b425f83a564e33",
+      "mode": "100644"
+    },
+    "src/plusra1n/devicetree.py": {
+      "sha256": "05398a0ff28920b1db440e735e3f1b42c71c0d3e5761342456027c7b94815303",
+      "mode": "100644"
+    },
+    "src/plusra1n/firmware.py": {
+      "sha256": "e374463cbcb5cbee8cbe011672ce283a3ee8336dfb011f90fabb0e7afa667079",
+      "mode": "100644"
+    },
+    "src/plusra1n/haptics_engine.py": {
+      "sha256": "3baaff7948448f76c57944e77ffba0f0c5f01405fb21dcb13914cd57f7d515be",
+      "mode": "100644"
+    },
+    "src/plusra1n/host_runtime.py": {
+      "sha256": "a2cf4d942a7798bb5788e0c5386c695014dac4ce4694f70eef898b6fd18371b4",
+      "mode": "100644"
+    },
+    "src/plusra1n/img4.py": {
+      "sha256": "e96ef7b56c0fa6ff5635647610f271e53c072bd1b2548e22bd39040606fac847",
+      "mode": "100644"
+    },
+    "src/plusra1n/install.py": {
+      "sha256": "110606b3643ea95c5592d393a440e635ee02d5381777c7713037a00881d2ac73",
+      "mode": "100644"
+    },
+    "src/plusra1n/install17.py": {
+      "sha256": "4cfdeab8181b86440fa078860dab4dc7f0638b119f1834525fd59e193ed26b39",
+      "mode": "100644"
+    },
+    "src/plusra1n/install_media.py": {
+      "sha256": "1a16e66557ce51342a14f486072d4958737074982f6cce3155e38b3e82c0e1b4",
+      "mode": "100644"
+    },
+    "src/plusra1n/install_media17.py": {
+      "sha256": "20bd12d08c8cd511ac49d09c308424e7ddfcd6e1ef564144384e3d6b497a3785",
+      "mode": "100644"
+    },
+    "src/plusra1n/ios17_tests.py": {
+      "sha256": "3e7859c8ab30c820b40dfd1cbc242f2e09ddcee9f54d3b426118937e8ee16add",
+      "mode": "100644"
+    },
+    "src/plusra1n/kc.py": {
+      "sha256": "b4912a0a3ca55b5def58a0071cca8064523615a453b2e6c238fb1d96232c6a60",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel.py": {
+      "sha256": "d312a8055612fb16c292ef0c7781ec24e4446b339486769f6e7d20de49a2a370",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_a10cpu.py": {
+      "sha256": "eb3796fbb1eaf55b10bafec662eabc14f08f61e4b56a07cf7102724b20190c78",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_a9errata.py": {
+      "sha256": "81fafcef52759145e67c17376df4bce1304bc9530603ad0e5a96ba71ceccdf61",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_abi.py": {
+      "sha256": "2b370895a1cadd8e368b4a20c0d9049d4277ac78939791a182fef858794c77e2",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ag1.py": {
+      "sha256": "4bbf3de03183c2faa0b6e5054879f2391d1b6a7f9f3b848ee4e435717ad1b113",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ak1.py": {
+      "sha256": "ee082aabcf50f1f9d04b7c347895a1019b9149a413b81186797de46aa202971e",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ak2.py": {
+      "sha256": "23140ea73818a976c3d3bd3a939a27996be755a5c52e858d5dc7b9c3e21a01c2",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_amp.py": {
+      "sha256": "cb594da78270d5b5b18fa521ec0394be4bbdb28ed81c7ec94f1b7bfaebdcf97a",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_aop.py": {
+      "sha256": "20d3c5ae1ccd27adc7fa7c77412376e0602e58f945082c3937c8de78e19522da",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_base.py": {
+      "sha256": "4dbbdb636b4719e1595f82cd47dfda869593093e2a2cb64781f44fe3e0133ebd",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_battery.py": {
+      "sha256": "7c726122b18dc2cb9c8e0ee4250a5b478b320b111b674fd85d38e5c0de9cfbec",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ch2.py": {
+      "sha256": "d06b44a2e2b7ce3ee9a918e9d0e5f04b6f9edc0c0d68fba00de0e46130a360c0",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_chain.py": {
+      "sha256": "351c1b80e3162d76181f310dd8ef194f2228501ed583bb4f43d5966c38731875",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_chestnut.py": {
+      "sha256": "199382612b6d3a7aaf92a7d17227d66011d3919765e0d2d46ded479bfa3ff8a9",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_compile.py": {
+      "sha256": "850e3a8cdcad04ea9980747adcfe5e009905f1998955f3ee15ca71947afd2c79",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ctrr.py": {
+      "sha256": "bcdbe249137759f8ca4cd8ab14cb6f62e3c13f1ceebf6c51014741dea51cdbfc",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_d2255.py": {
+      "sha256": "6ce8f975009b7df9386cf289dbfb8e5a367e3f8b92e07e3006fbdd09c3284c1a",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_d2255_17.py": {
+      "sha256": "f099ab930881849fe633f57cfa706a7593e8c37f2aa620ed18af7947e9d41e6d",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_d2333.py": {
+      "sha256": "c3effd8017f4c0bec876ada8e7a3db60d4a251503a37c4d752d1d8465da1eb37",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_display_17.py": {
+      "sha256": "82fe34047a8d1062495e311c751c34bfe699b79f59820f2659bfac45ee302f56",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_display_graft_17.py": {
+      "sha256": "08b87999f4ac470a952f9661844c26c0b59136417b9fab75543cc636ee35f772",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_fbmark.py": {
+      "sha256": "0f1b37540e3636eed1defc49fdc2300842957b1a311e9c5a80d5b2689a56a2c9",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_gpu_17.py": {
+      "sha256": "cd62583b38700eacb89be0c7e00a2b614b57b8f05a76fc407d9f4ec6826d2441",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_gpu_shims_17.py": {
+      "sha256": "4c426c7f9e74b77f153f08b7bb479f86dc0427f5bfcd399308a8e913e9440e9b",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_home_records.py": {
+      "sha256": "fe50bf1fbda6a76f3bcbb9c35fb0b31c718e9a6c0f7cb7272c2095e6f82d7fb2",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_homer_consumer.py": {
+      "sha256": "2b96696062e668e5c4f7610668e93dc1f91db957dccdd417d0532bdbc3032942",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_image.py": {
+      "sha256": "eb2b2459b862f5d470815f19b5a35dea7fd8134b56c303165beee009c87f2612",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_ios17.py": {
+      "sha256": "9cd81bbea4e9157a602bf5ad9469ea052737007eb9ea3f5723109e57a3416ff0",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_maggie.py": {
+      "sha256": "10bb5ceb6f339f4b1aa65a184cb3e83e51c5d8ab188e896ea5f3dc98559dda06",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_mc2.py": {
+      "sha256": "c5e3b5990e4e73e6ebc221e3b6b97f863208e457ae71fd3fa034c11a4c8e0c49",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_microphone.py": {
+      "sha256": "c2aa9906d9e4e478588cab28eb8446ad1c7e8737477241b0eae02696f1697225",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_nokpp.py": {
+      "sha256": "7c3fe59d8d36d9d7e29a6d307480a8f6366915f779d12307e0eea30b47340782",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_panic.py": {
+      "sha256": "ffc490dfb888beb91133c7bda91495bbb416603bd776089f91348b68d0ab1942",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_panic_text.py": {
+      "sha256": "e7bb0178877a8d710e2c978b50591885f9b63276e2cd287efa5171ae8f941b5e",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_pcie_17.py": {
+      "sha256": "591b746b369f3c5c393b5dc5ea4a4822cae4c639c78a2d02a066bd3dc89bf370",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_personality.py": {
+      "sha256": "59aa29c53f509c14b221a796e6ebff0643fa7f8537dbff5d2dd49e65da8eda28",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_pmu.py": {
+      "sha256": "879e2baa2e1f7cd044afe32c2b699a9ede8e6c9cdf5b975a5f18c13cad71261b",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_rehost.py": {
+      "sha256": "7db92b46e3857ba5a9e4ff5c6f8e9c7ccbb7020dc85bc4e8b6f2673273462163",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_rootful_17.py": {
+      "sha256": "f30cad5052ab57b15e8b07d47295cac8725fa859678c60e2f8c5271cf3ab0698",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_sn2400_17.py": {
+      "sha256": "2c03dbbbebf21b1899be2740fbaa705afa3d4e75027d85090880c1313662b21e",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_transplant.py": {
+      "sha256": "8e141b0ced822633208e4846fd29e52344e369b08e419bc3a4f179c2fe751120",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_uart.py": {
+      "sha256": "a44742309499e01fa502addbf7080c708aa20f53e1d2e22bf14c6503d552ea22",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_uart_fixes.py": {
+      "sha256": "66c7b01d48b60e421435152924d77481b331e7a7e39fc45f8bc1f4958cffa2b3",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_uart_prepare.py": {
+      "sha256": "ec58adfe377d35652a07d00571806a897e0c7b3c98c137b61600e7370a528836",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_vmca.py": {
+      "sha256": "459cd56caa5cf1abb6e24ab9726fbc46eb3b9f098094220d4d329ade97b58ff7",
+      "mode": "100644"
+    },
+    "src/plusra1n/kernel_walk.py": {
+      "sha256": "6f7a0033b6dbfc407a34d4a39cef04bee5a5a7de09509ad267bddc4766ed76f5",
+      "mode": "100644"
+    },
+    "src/plusra1n/phone_console.py": {
+      "sha256": "1c2ddaa3b08348234132d55b93d1a4d45048720daa123567e6832bf7981c075f",
+      "mode": "100644"
+    },
+    "src/plusra1n/process.py": {
+      "sha256": "e0d3ec484f8ac4854eb3c03d126eb2d21757b622f6ed745bec52276d2b4d3320",
+      "mode": "100644"
+    },
+    "src/plusra1n/registry.py": {
+      "sha256": "d422954a24057e3e44c1f11e97a01a62699c462b34db87ded02876e07341c8b9",
+      "mode": "100644"
+    },
+    "src/plusra1n/reset.py": {
+      "sha256": "78ec96b88cd83c0e6101766e2943db3333b1064f70f8634e251f6880f4f44314",
+      "mode": "100644"
+    },
+    "src/plusra1n/rootfs_patches.py": {
+      "sha256": "9718c7b3e84f5c9e7d3654a17ec63e46912cdbd51a24557338178e61393445bc",
+      "mode": "100644"
+    },
+    "src/plusra1n/rootfs_source.py": {
+      "sha256": "bf8260b3a2f376442836c41758f12b82a6b3ac497efa6e5e46ee45a02027ffac",
+      "mode": "100644"
+    },
+    "src/plusra1n/signing.py": {
+      "sha256": "e7442bfeb9d86dbec6a7ea1076d3bb50aae86bffb1056f130cdf6eb2a2bdc7cd",
+      "mode": "100644"
+    },
+    "src/plusra1n/sshrd.py": {
+      "sha256": "0b817a8ded8fc66e5793bea7d61938e3ea612db5388bce5adf03fec592cd0ce7",
+      "mode": "100644"
+    },
+    "src/plusra1n/stock_resources.py": {
+      "sha256": "6713cb474c6da6ec402a8871db1befae4132bf7f24429693728823b09c307de7",
+      "mode": "100644"
+    },
+    "src/plusra1n/survey.py": {
+      "sha256": "e9dbe71ece9edf88d3e40a10b54c3582df30c0b4f1ccd9f5a90c8d9590ccba53",
+      "mode": "100644"
+    },
+    "src/plusra1n/system_apps.py": {
+      "sha256": "506f424be588ba9877e5f33a99c03b6cea136a103a51097d6f38fa5c968b33c9",
+      "mode": "100644"
+    },
+    "src/plusra1n/system_patches.py": {
+      "sha256": "5f55a442cd1dcc090bfff8d53356ec3092f2e4cd0fcceb7fc4d045bf0662c5ee",
+      "mode": "100644"
+    },
+    "src/plusra1n/trollstore.py": {
+      "sha256": "b6fe20f564dd87263380eb05fe4f0d1ec160499967b74795de0dc74028e7aba9",
+      "mode": "100644"
+    },
+    "src/plusra1n/trustcache.py": {
+      "sha256": "781b49e44fef8a14f4ffe74bc4ce3cf83855661abda9f44690e702ad26b96fd8",
+      "mode": "100644"
+    },
+    "src/plusra1n/usb_timeline.py": {
+      "sha256": "d3cb870712f0459608181b9c4c231e4859c4d90b30a3a1e561c01e5e52b4ebd1",
+      "mode": "100644"
+    },
+    "tools/battery/battery-entitlements.plist": {
+      "sha256": "5e39e449881718290d774108ba47793bca9004c0cdc12ab6de2eb9e8602a3029",
+      "mode": "100644"
+    },
+    "tools/battery/charge_monitor.py": {
+      "sha256": "7f041a87436b11012076797a2762de287e0428d6616e6326a8876d4cdfcc8838",
+      "mode": "100644"
+    },
+    "tools/battery/plusra1n-battery.c": {
+      "sha256": "d571b9df4fd8d4b76c43ba958246d367f14badf99617e7d44f72371df57d5de6",
+      "mode": "100644"
+    },
+    "tools/build_panic_text.py": {
+      "sha256": "4450381c2de0ec12c9e85a29a81fbfdd2b4b81b7fe73981d0125aa4028bf9f32",
+      "mode": "100644"
+    },
+    "tools/build_stock_resources.py": {
+      "sha256": "23d8ec20b92b51e7d8f60d517f8332bd5a86bc58a643af1e23619af9d8702314",
+      "mode": "100644"
+    },
+    "tools/chain_map.py": {
+      "sha256": "c9fd4dbe60d7cd9ffc6f3c4f6d2fc92c3a0c122aee00f75d5fcc9202c020cda1",
+      "mode": "100644"
+    },
+    "tools/derive_a10_cpu_sites.py": {
+      "sha256": "1ab7589eec9a21b35709afae6d2415ebf801d97eadd2865b5fc7b44edb2cc7ed",
+      "mode": "100644"
+    },
+    "tools/derive_base_sites.py": {
+      "sha256": "5fca9414342e4cc1b79fd38070100b0590192b4a012b1427a018835ac9da0d17",
+      "mode": "100644"
+    },
+    "tools/derive_base_sites_chained.py": {
+      "sha256": "1bd6b29ef4515358174d12b1ca1df6e94a726f97c8c200add11f10e386b55db2",
+      "mode": "100644"
+    },
+    "tools/derive_cs35l19_profile.py": {
+      "sha256": "2315abc742f139195365faf974a21d918c7b80189246da8b67040aa26d4fb2b8",
+      "mode": "100644"
+    },
+    "tools/derive_cs42l71_profile.py": {
+      "sha256": "ddcb00a3dd517804dc410db5e0f929f6c0df19ae60ec823edd2ae30550287a13",
+      "mode": "100644"
+    },
+    "tools/derive_d2255_bindings.py": {
+      "sha256": "4d0d589ba9925c28519012afd25ab8d81e005e2b6fd96b9d238213b30965bec2",
+      "mode": "100644"
+    },
+    "tools/derive_display_graft.py": {
+      "sha256": "e7b24f0179128c682340b931f0403b2776efa23506d86609d5b4a6dc3b554f6a",
+      "mode": "100644"
+    },
+    "tools/derive_n66_rootfs.py": {
+      "sha256": "5861e190f196b5cdf4e7da4024554f2e1e77c1c21e9dbd9d52a8f374ad6d9808",
+      "mode": "100644"
+    },
+    "tools/derive_rehost_bindings.py": {
+      "sha256": "b12b042535b7d563be4b47c161f0b3dad5ec886168bb310f9ff02d813d247211",
+      "mode": "100644"
+    },
+    "tools/derive_sn2400_bindings.py": {
+      "sha256": "2c090e0e1b20f05c1acf65e1788fb8feccc1d2da73e36304cec002e802e45e9b",
+      "mode": "100644"
+    },
+    "tools/derive_tsmc_target.py": {
+      "sha256": "b5a71a815fd1a4e981626a92be21349b18499fc659d4db61b6674b6325206236",
+      "mode": "100644"
+    },
+    "tools/dt_match.py": {
+      "sha256": "99f2b0e8820252b33f94906f6f7454d2677fcf6d3ce0c85924002bd76aae9ac3",
+      "mode": "100644"
+    },
+    "tools/fetch-python-runtime.sh": {
+      "sha256": "3bfed6595c73a3deefd64f2bb2698a3f4878a2aa5a6d161ba48fd58513f1a131",
+      "mode": "100755"
+    },
+    "tools/import_darwin.py": {
+      "sha256": "f32002b1ffd7adebe1f4ac9047cef9e7b0870d528c3e4230d8118bf55a06c28e",
+      "mode": "100644"
+    },
+    "tools/import_lockdown.py": {
+      "sha256": "ae7c5b11b870c05169f1b223fa8aaf1803afec294b2aa906cd39b0381d689c65",
+      "mode": "100644"
+    },
+    "tools/ios17-boot/entitlements.plist": {
+      "sha256": "b936d8a8092cfdd519439a44b8a780325f67cc4394c333f3224f8b65d67ec173",
+      "mode": "100644"
+    },
+    "tools/ios17-boot/plusra1n-earlyboot.c": {
+      "sha256": "726bb0c55a5bcf96243604fab57eb60dbaa5298b6e623a4bf0b2e6d98428d1fb",
+      "mode": "100644"
+    },
+    "tools/ios17-boot/plusra1n-noop.c": {
+      "sha256": "90cc173f8eb76b6f3ff90dee984c52944b6849425e00b6cce8db13b00f7399ad",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/README.md": {
+      "sha256": "5ab15a11417b44ecebdbccaf4c07908a97e89faaa8b9165357f36aa7ca36af5e",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/agxshim/README.md": {
+      "sha256": "ef1257ae851233ef9626823f74b3e5877fc130c7302a74e3cccac8dc6d08bdbc",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/agxshim/agxshim.m": {
+      "sha256": "97d6220c3b0454dd8eef7445f6d703ca02c99f0891e2633d1bddf4c4fb95308a",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/agxshim/build.sh": {
+      "sha256": "67dabae108373a4bfc138c968247a7df9fa8fd4f486c1a2a856cb33af50fe751",
+      "mode": "100755"
+    },
+    "tools/ios17-tests/colourbars/build.sh": {
+      "sha256": "de7d55e4f22e6bbb0de4e8cc81467a7d2de3bbd0181389fe6350d3f6fde04dca",
+      "mode": "100755"
+    },
+    "tools/ios17-tests/colourbars/colourbars-entitlements.plist": {
+      "sha256": "5d57eee772336f63dfe6a86c0677a05766e7ca57ef64a60ca8c1e2c67db98f28",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/colourbars/colourbars.c": {
+      "sha256": "03261d164b1aaae7ef2fb99bcb8c98e73982e8426cbccaab28dc215448a94386",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/build.sh": {
+      "sha256": "25b5018543ce0186b0878dc8fe33d5c4ccabfc1e1d70b47bd652d3f4b55d18ff",
+      "mode": "100755"
+    },
+    "tools/ios17-tests/metaltest/gpu-entitlements-dbg.plist": {
+      "sha256": "65f15c381bf89e955dd1c0606f215ef3b44313dc9a068a9284753da4e656d5c9",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/gpu-entitlements.plist": {
+      "sha256": "2c96dea33b65361ba73bb9ede6dff77b2d3e80a42f8f3a8ad9663c6146dffe51",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/kernels.metal": {
+      "sha256": "d597284e805a5d6e4995a518e3c42eb99936d0a0208ba34e7e45106ace81e697",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/kernels_lib.h": {
+      "sha256": "1b38c0bf700cb85ac16b238b7d235dcbaf2c0c5f91fec1954f7a7284368f690e",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/kernels_src.h": {
+      "sha256": "bb1b7777b640a4788e23fd5afccafa86b436a4f8b3e54fc0ab72518c27a79a62",
+      "mode": "100644"
+    },
+    "tools/ios17-tests/metaltest/metaltest.m": {
+      "sha256": "ac3f8cb2f32b1ab382b1a0237c0278176416d807cb6ab87933acc99de5cf2719",
+      "mode": "100644"
+    },
+    "tools/ios17_dt_gaps.py": {
+      "sha256": "79404405a0a28399d74f709ab66821063e12b9f16621dca950d0a069a4af06a2",
+      "mode": "100755"
+    },
+    "tools/n66_camera_delta.py": {
+      "sha256": "7c829fd9447d59a3ab6a6166b756235f0d0e738e35bfdf2730619573266acb4a",
+      "mode": "100644"
+    },
+    "tools/n66_wifi_dext.py": {
+      "sha256": "f068c2765c9794d4ce96570c5ad59f7d64844a02bf515eebfae73407727e9852",
+      "mode": "100644"
+    },
+    "tools/port_sites.py": {
+      "sha256": "f6d7da5860430e5807e9339507ea234bc04308f0382942028b5c69d96bad9437",
+      "mode": "100644"
+    },
+    "tools/python-runtime.json": {
+      "sha256": "679a3472ca6cb52467170b63fdaccdc139a699871aad0da373437ad5b1cca242",
+      "mode": "100644"
+    },
+    "tools/rechain_bindings.py": {
+      "sha256": "db31666f41bac342244e9febe8166b70a8a82b0e248ffcb3064edb3982902482",
+      "mode": "100644"
+    },
+    "tools/research/README.md": {
+      "sha256": "15384e9c5a542773fa76a482e4405f9b30af66f17062a11fc1c316e0d60bf2f7",
+      "mode": "100644"
+    },
+    "tools/research/coreanalyticshub-entry.txt": {
+      "sha256": "0e4aae222f5b7ee9cc231c592acfa71f5c6b31db6208910e009f3a68ab4ef862",
+      "mode": "100644"
+    },
+    "tools/research/dt_dump.py": {
+      "sha256": "31d0a3486b24895134387920008afd950c4762db99f5140d45c2294c5d31c268",
+      "mode": "100644"
+    },
+    "tools/research/h1_sep_load.sh": {
+      "sha256": "f4e25081afcd64ccf789cdb5a77fd6d0036843ae93a5692fd93c7bef9ce48442",
+      "mode": "100755"
+    },
+    "tools/research/h2_tz0_dump.sh": {
+      "sha256": "c96386d677b99f9f0ffb36d09542a8af20ca0f7c2b868d8c795de254a547cd5e",
+      "mode": "100755"
+    },
+    "tools/research/idle_watch.sh": {
+      "sha256": "fb3cef8c8b52e0a208c4cb7f4ebf7e3796673f542b6f9d671ba2f85f5f9e8d9b",
+      "mode": "100755"
+    },
+    "tools/research/ioreg_bisect.sh": {
+      "sha256": "7ec54a2de3b5861965110acf7e559dcf60268d958aaf46bd44a7e7486f28b38b",
+      "mode": "100755"
+    },
+    "tools/research/ioreg_probe.sh": {
+      "sha256": "54e6f609418d8d28ccf6b199309586f08b96e7bea9b507c3a4796c91f2b27a35",
+      "mode": "100755"
+    },
+    "tools/research/ioresources-entries.txt": {
+      "sha256": "76ebd85b1dea6c6f1829cf10407e614f831bf96a3c796a7507309ff71f44592a",
+      "mode": "100644"
+    },
+    "tools/research/ipsw_partial.py": {
+      "sha256": "f9c223ecc4d2c47295de423fccf00d9ab38e6be10c18b282da82cebc95c48768",
+      "mode": "100644"
+    },
+    "tools/research/kc_adrp_xref.py": {
+      "sha256": "e6cbf5e9957be1c9475dac5db79bcb0eba0527a09257af0fa288a4fce5ace6b4",
+      "mode": "100644"
+    },
+    "tools/research/kc_branch_xref.py": {
+      "sha256": "b72afb94d1d7ae455bbc932f1dbb23b3007a7559247736754adb9bbb1460812e",
+      "mode": "100644"
+    },
+    "tools/research/kc_pointer_xref.py": {
+      "sha256": "8557793709bdbb6fbe14b48f9182541abdcbc6728a45421de08b53ba3578a17a",
+      "mode": "100644"
+    },
+    "tools/research/nt7_access.py": {
+      "sha256": "8c99b05f23903ec471647f5ee5dee1b3ee1aa277f6ad7e3ea69a328ccd382f3a",
+      "mode": "100644"
+    },
+    "tools/research/ptyrun.py": {
+      "sha256": "3ffd78414074152e2656ff02d417492814fc11f7d297e3fca96f570ac17cfecf",
+      "mode": "100644"
+    },
+    "tools/research/video/frames.swift": {
+      "sha256": "c8651805add53ea6c5efcc7abc7c407d0303435751be0a9c70e5fd9a8649597f",
+      "mode": "100644"
+    },
+    "tools/research/video/montage.swift": {
+      "sha256": "17f775c8cc074569ef001790b5a87d07b1da9e2eed6e5554a468bb1a9c0794f4",
+      "mode": "100644"
+    },
+    "tools/slot_fit.py": {
+      "sha256": "8df5f7ac87b405238b596e11909cff7337f853861131b60bb29e45c0a177d331",
+      "mode": "100644"
+    },
+    "tools/statfs/helper-entitlements.plist": {
+      "sha256": "91d3e9409b988043af49ae205db714f1069e24be0c4149992edcf9d07b8cb491",
+      "mode": "100644"
+    },
+    "tools/statfs/plusra1n-bootlog.c": {
+      "sha256": "40b38d59018103cee902a625d3022602990e9223867f326cbe9c0e5672703fe4",
+      "mode": "100644"
+    },
+    "tools/statfs/plusra1n-dmesg.c": {
+      "sha256": "d676cf3311e1178d4cb17f5ef8b4dfee31cc4d29ade78f1b6b6d8009b7403d22",
+      "mode": "100644"
+    },
+    "tools/statfs/plusra1n-statfs.c": {
+      "sha256": "fa52462264c9345a86baf1f8f49e8ac4b6caeec3f78d0bd890e05c3b2220e7ce",
+      "mode": "100644"
+    },
+    "tools/this_access.py": {
+      "sha256": "6f9e586fb68cf091348a37d49ed92a9d74d5d384f0482be00f089d6b8f5807fc",
+      "mode": "100644"
+    },
+    "tools/this_access2.py": {
+      "sha256": "4dbd0e5abd750bb1fe4226009fe4850581b060c06ff2e66d92c510c7437bc1af",
+      "mode": "100644"
+    },
+    "tools/transplant_imports.py": {
+      "sha256": "d44cb2b64d7750cb49bebe11021a2bbbe1e7f67cad8ccf71c707f03bb4bf9c0b",
+      "mode": "100644"
+    },
+    "tools/wifi_allowlist.py": {
+      "sha256": "859c3c1d672af344c80c0110596e346cc3c520a68fd455b322d224ac56415194",
+      "mode": "100644"
+    }
+  }
+}

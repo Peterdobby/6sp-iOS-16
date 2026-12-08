@@ -19,13 +19,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = "n66ap-20H392"
-ENGINE_URL = "https://github.com/drift0x/plusra1n.git"
 ENGINE_COMMIT = "e7445866a07d06470c9c1cc85aa1c8f2401da493"
 D21_NAME = "iPhone_5.5_P3_16.7.16_20H392_Restore.ipsw"
 D21_SHA1 = "4df8ecb5b3db4c0d64ab3c910657ab5520fb9379"
@@ -36,10 +36,11 @@ STOCK_SHA1 = "e44b9964d6a1cdaf8f3ed5d1675959da806301cf"
 LOCAL_EXISTING_BUNDLE = ROOT.parent / "upstream/build/n66ap-20H392-boot"
 
 
-def ask_yes_no(question: str) -> bool:
+def ask_yes_no(question: str, input_fn=None) -> bool:
+    reader = input_fn or builtins.input
     while True:
         try:
-            answer = builtins.input(f"{question.rstrip()} [Y/N]: ").strip().upper()
+            answer = reader(f"{question.rstrip()} [Y/N]: ").strip().upper()
         except EOFError as error:
             raise RuntimeError("A Y/N response is required") from error
         if answer == "Y":
@@ -76,13 +77,12 @@ def workspace_path(requested: Path, required_gib: int) -> Path:
     backing = bundle.parent
     while not backing.exists():
         backing = backing.parent
-    if shutil.disk_usage(backing).free < required_gib * 1024**3:
+    if not bundle.exists() and shutil.disk_usage(backing).free < required_gib * 1024**3:
         raise RuntimeError(f"The disk backing the APFS sparsebundle needs at least {required_gib} GiB free")
     token = hashlib.sha256(str(bundle).encode()).hexdigest()[:10]
     mount = Path("/private/tmp") / f"n66ap-cli-{token}"
     if not bundle.exists():
-        if not ask_yes_no(f"The workspace disk is not APFS. Create a growing APFS sparsebundle at {bundle}?"):
-            raise RuntimeError("An APFS workspace is required for the iOS image builder")
+        print(f"Creating APFS workspace: {bundle}")
         bundle.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["hdiutil", "create", "-size", "96g", "-fs", "APFS", "-type",
                         "SPARSEBUNDLE", "-volname", "N66APCLI", str(bundle)], check=True)
@@ -125,7 +125,7 @@ class Flow:
             raise RuntimeError("This verified N66AP pipeline currently requires macOS")
         if sys.version_info < (3, 10):
             raise RuntimeError("Python 3.10 or newer is required")
-        self.workspace = workspace_path(args.workspace, 45 if args.firmware_dir else 60)
+        self.workspace = workspace_path(args.workspace, 0)
         self.engine = (args.engine.expanduser().resolve() if args.engine else self.workspace / "plusra1n")
         self.firmware_dir = args.firmware_dir.expanduser().resolve() if args.firmware_dir else None
         self.existing_bundle = (args.existing_bundle.expanduser().resolve()
@@ -139,6 +139,8 @@ class Flow:
             "schema": 1, "target": TARGET, "steps": {}}
         if (self.status.get("schema"), self.status.get("target")) != (1, TARGET):
             raise ValueError("Workspace belongs to a different workflow")
+        if self.firmware_dir is None and self.status.get("firmware_dir"):
+            self.firmware_dir = Path(self.status["firmware_dir"])
         os.environ["PATH"] = str(self.engine / "Darwin") + os.pathsep + os.environ["PATH"]
         os.environ["N66AP_BOOT_BUNDLE"] = str(self.artifacts / "boot")
 
@@ -181,29 +183,26 @@ class Flow:
         return int(value, 16) if value else None
 
     def ensure_engine(self) -> None:
+        if getattr(self, "_engine_verified", False):
+            return
+        from n66_vendor import copy_to_workspace, verify as verify_vendor
+
         if not self.engine.exists():
-            if not ask_yes_no(f"Download the pinned Plusra1n build engine ({ENGINE_COMMIT[:12]}) from GitHub?"):
-                raise RuntimeError("The pinned build engine is required")
-            temporary = self.engine.with_name(self.engine.name + ".download")
-            if temporary.exists():
-                if not ask_yes_no(f"Remove the incomplete engine download at {temporary} and retry?"):
-                    raise RuntimeError("The pinned build engine is required")
-                shutil.rmtree(temporary)
-            try:
-                run_checked(["git", "clone", "--filter=blob:none", ENGINE_URL, str(temporary)])
-                run_checked(["git", "-C", str(temporary), "checkout", "--detach", ENGINE_COMMIT])
-                temporary.rename(self.engine)
-            except BaseException:
-                shutil.rmtree(temporary, ignore_errors=True)
-                raise
-        head = subprocess.check_output(["git", "-C", str(self.engine), "rev-parse", "HEAD"],
-                                       text=True).strip()
-        if head != ENGINE_COMMIT:
-            raise RuntimeError(f"Build engine commit differs from the verified source: {head}")
-        changed = subprocess.check_output(["git", "-C", str(self.engine), "status", "--porcelain",
-                                           "--untracked-files=no"], text=True).strip()
-        if changed:
-            raise RuntimeError("Build engine source has local modifications")
+            copy_to_workspace(ROOT / "vendor/plusra1n", self.engine)
+            print(f"[+] Copied the bundled N66 build engine to {self.engine}")
+        if (self.engine / "n66-vendor.json").is_file():
+            verify_vendor(self.engine)
+        else:
+            # Accept an earlier, already prepared workspace without discarding its artifacts.
+            head = subprocess.check_output(["git", "-C", str(self.engine), "rev-parse", "HEAD"],
+                                           text=True).strip()
+            if head != ENGINE_COMMIT:
+                raise RuntimeError(f"Existing build engine commit changed: {head}")
+            changed = subprocess.check_output(["git", "-C", str(self.engine), "status", "--porcelain",
+                                               "--untracked-files=no"], text=True).strip()
+            if changed:
+                raise RuntimeError("Existing build engine source has local modifications")
+        self._engine_verified = True
 
     def engine_command(self, *command: str) -> None:
         self.ensure_engine()
@@ -218,6 +217,24 @@ class Flow:
             if getattr(module, "attached", None) is previous_attach:
                 module.attached = attach_image_in_private_tmp
 
+        if not getattr(confirm.require_confirmed, "_n66_cli", False):
+            previous_require_confirmed = confirm.require_confirmed
+
+            def require_selected_install(project) -> None:
+                stage = project.stage("confirmation")
+                if stage.get("selected_by_cli"):
+                    age = time.time() - stage.get("unix_time", 0)
+                    if 0 <= age <= 24 * 3600:
+                        return
+                    raise RuntimeError("The install selection expired; choose Install again")
+                previous_require_confirmed(project)
+
+            require_selected_install._n66_cli = True  # type: ignore[attr-defined]
+            confirm.require_confirmed = require_selected_install
+            for module in list(sys.modules.values()):
+                if getattr(module, "require_confirmed", None) is previous_require_confirmed:
+                    module.require_confirmed = require_selected_install
+
         real_input = builtins.input
         old_pre = confirm.confirm_preconditions.__defaults__
         old_action = confirm.confirm_action.__defaults__
@@ -227,14 +244,18 @@ class Flow:
             match = re.search(r"Type(?: exactly)? '([^']+)' to (?:continue|proceed)", stripped)
             if match is None:
                 raise RuntimeError(f"Unrecognized confirmation from the pinned engine: {stripped}")
-            return match.group(1) if self.ask_with(real_input, "Continue?") else ""
+            token = match.group(1)
+            if token.startswith(("DELETE", "ERASE")) and not ask_yes_no(
+                    "Erase the displayed phone volume(s)?", real_input):
+                return ""
+            return token
 
         def adapted_input(prompt: str = "") -> str:
             stripped = re.sub(r"\x1b\[[0-9;]*m", "", prompt)
             if re.search(r"\[[Yy]/[Nn]\]", stripped):
-                return "y" if self.ask_with(real_input, stripped.split("[")[0].strip()) else "n"
+                return "y"
             if "press Enter" in stripped or "Press Enter" in stripped:
-                return "" if self.ask_with(real_input, stripped) else "n"
+                return ""
             return real_input(prompt)
 
         confirm.confirm_preconditions.__defaults__ = (user_confirmation,)
@@ -252,6 +273,11 @@ class Flow:
                         continue
                     else:
                         print(line)
+            elif command == ("n66-install",):
+                from plusra1n.core import Project  # type: ignore[import-not-found]
+                from n66_flash import install as flash_install
+                flash_install(Project(self.engine, TARGET))
+                result = 0
             else:
                 result = main(["--project", str(self.engine), "--target", TARGET, *command])
         finally:
@@ -261,17 +287,6 @@ class Flow:
         if result not in (0, None):
             raise RuntimeError(f"Plusra1n stage failed: {' '.join(command)} (exit {result})")
 
-    @staticmethod
-    def ask_with(real_input, question: str) -> bool:
-        while True:
-            try:
-                answer = real_input(f"{question.rstrip()} [Y/N]: ").strip().upper()
-            except EOFError as error:
-                raise RuntimeError("A Y/N response is required") from error
-            if answer in ("Y", "N"):
-                return answer == "Y"
-            print("Enter Y or N.")
-
     def script(self, name: str, *options: str) -> None:
         run_checked([sys.executable, str(ROOT / "scripts" / name), *options], env=os.environ.copy())
 
@@ -279,8 +294,10 @@ class Flow:
         return self.engine / "inputs/ipsw" / name
 
     def local_firmware(self, name: str) -> Path | None:
-        if self.firmware_dir and (self.firmware_dir / name).is_file():
-            return self.firmware_dir / name
+        folders = [folder for folder in (self.firmware_dir, ROOT.parent / "firmware") if folder]
+        for folder in folders:
+            if (folder / name).is_file():
+                return folder / name
         return None
 
     def link_existing_firmware(self) -> None:
@@ -310,8 +327,6 @@ class Flow:
         destination = self.workspace / "firmware" / D21_NAME
         destination.parent.mkdir(parents=True, exist_ok=True)
         if not destination.exists():
-            if not ask_yes_no("Download the official iPhone 8 Plus 20H392 IPSW from Apple?"):
-                raise RuntimeError("The Plus IPSW is required for N66 display and Phone resources")
             partial = destination.with_suffix(destination.suffix + ".part")
             run_checked(["curl", "--fail", "--location", "--retry", "3", "--continue-at", "-",
                          "--output", str(partial), D21_URL])
@@ -370,10 +385,19 @@ class Flow:
             print("[+] Official firmware preparation was completed earlier.")
             return
         self.host_checks()
+        if self.firmware_dir:
+            names = [STOCK_NAME, D21_NAME, *{
+                entry["filename"] for entry in json.loads(
+                    (self.engine / "profiles/targets" / TARGET / "sources.lock.json").read_text())["sources"]}]
+            missing = sorted(name for name in set(names) if not (self.firmware_dir / name).is_file())
+            if missing:
+                raise RuntimeError("Selected firmware folder is missing: " + ", ".join(missing))
         self.link_existing_firmware()
         self.engine_command("prepare")
         self.ensure_python()
         self.firmware_images()
+        if self.firmware_dir:
+            self.status["firmware_dir"] = str(self.firmware_dir)
         self.save("prepare")
         print("[+] All four official firmware inputs and OS images are verified.")
 
@@ -387,20 +411,22 @@ class Flow:
         return data["stages"][name]
 
     def require_dfu(self) -> None:
-        while True:
-            if not ask_yes_no("Is the iPhone 6s Plus N66AP in DFU mode and the only DFU device connected?"):
-                raise RuntimeError("Stopped before any DFU operation")
-            tool = shutil.which("irecovery")
-            if not tool:
-                raise RuntimeError("The pinned build engine did not provide irecovery")
+        tool = shutil.which("irecovery")
+        if not tool:
+            raise RuntimeError("The pinned build engine did not provide irecovery")
+        print("Waiting for the iPhone 6s Plus N66AP in DFU mode (Ctrl-C cancels)...", flush=True)
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
             usb = subprocess.run(["ioreg", "-p", "IOUSB", "-l", "-w", "0"],
                                  capture_output=True, text=True, timeout=8, check=True).stdout
             if len(re.findall(r"Apple Mobile Device \(DFU Mode\)@", usb)) != 1:
-                print("Exactly one DFU device must be connected before gaster runs.")
-                if not ask_yes_no("Try the DFU check again?"):
-                    raise RuntimeError("Stopped before sending any boot image")
+                time.sleep(2)
                 continue
-            result = subprocess.run([tool, "-q"], capture_output=True, text=True, timeout=10)
+            try:
+                result = subprocess.run([tool, "-q"], capture_output=True, text=True, timeout=8)
+            except subprocess.TimeoutExpired:
+                time.sleep(2)
+                continue
             fields = dict(line.split(": ", 1) for line in result.stdout.splitlines() if ": " in line)
             expected = {"MODE": "DFU", "PRODUCT": "iPhone8,2", "MODEL": "n66ap",
                         "CPID": "0x8000", "BDID": "0x06"}
@@ -409,17 +435,15 @@ class Flow:
                 if ecid:
                     expected_ecid = self.expected_ecid()
                     if expected_ecid is None:
-                        if not ask_yes_no(f"Use this N66AP phone with ECID {ecid} for this workspace?"):
-                            raise RuntimeError("Stopped before binding the workspace to a device")
                         self.status["device_ecid"] = ecid
                         self.save("device")
                         expected_ecid = int(ecid, 16)
                     if int(ecid, 16) == expected_ecid:
                         print(f"[+] Verified N66AP DFU: {ecid}")
                         return
-            print("The connected DFU device is not this verified N66AP phone.")
-            if not ask_yes_no("Try the DFU check again?"):
-                raise RuntimeError("Stopped before sending any boot image")
+                    raise RuntimeError("The DFU device ECID differs from this workspace; no image was sent")
+            time.sleep(2)
+        raise TimeoutError("N66AP DFU mode was not detected within three minutes")
 
     def capture(self) -> None:
         self.prepare()
@@ -436,7 +460,18 @@ class Flow:
             print("[+] Device SEP and ticket were captured earlier.")
             return
         self.engine_command("kernel-build", "--through", "NT7", "--package")
-        self.engine_command("prepare-stock-sshrd")
+        try:
+            self.engine_stage("prepare-stock-sshrd")
+        except RuntimeError:
+            bundle = self.engine / "output/targets" / TARGET / "stock-sshrd"
+            if bundle.exists():
+                backup = bundle.with_name(bundle.name + f".incomplete-{int(time.time())}")
+                bundle.rename(backup)
+                print(f"Preserved incomplete stock RamDisk at {backup}")
+            self.engine_command("prepare-stock-sshrd")
+        else:
+            self.engine_command("boot-stock-sshrd", "--plan")
+            print("[+] Reusing the verified stock SSH RamDisk.")
         self.require_dfu()
         self.engine_command("boot-stock-sshrd")
         self.engine_command("capture")
@@ -508,14 +543,17 @@ class Flow:
         if self.done("install"):
             print("[+] Installation was completed earlier. Use Tethered boot after entering DFU.")
             return
-        self.engine_command("confirm")
+        self.ensure_engine()
+        sys.path.insert(0, str(self.engine / "src"))
+        from plusra1n.core import Project  # type: ignore[import-not-found]
+        project = Project(self.engine, TARGET)
+        capture = project.stage("capture")
+        if int(capture["ecid"], 16) != self.expected_ecid():
+            raise RuntimeError("Captured SEP and ticket do not belong to this workspace's phone")
+        project.record("confirmation", {"selected_by_cli": True, "unix_time": time.time()})
         self.require_dfu()
         self.engine_command("boot", "ios16-sshrd")
-        self.engine_command("install", "reclaim-stock-system")
-        self.engine_command("install", "all")
-        for step in ("finalize", "system-role-placeholder", "backboardd-proximity-patch",
-                     "virtualaudio-haptics-patch"):
-            self.engine_command("install", step)
+        self.engine_command("n66-install")
         udid = self.ssh_is_ramdisk()
         common = ("--sshpass", str(self.sshpass()), "--udid", udid)
         self.script("n66_install_radio_patch.py", "install", "--patch-dir",
@@ -551,8 +589,7 @@ class Flow:
 
     def boot(self) -> None:
         if not self.done("install") and not self.done("adopt"):
-            if self.existing_bundle.is_dir() and ask_yes_no(
-                    f"Use the verified existing boot bundle at {self.existing_bundle}?"):
+            if self.existing_bundle.is_dir():
                 self.adopt()
             else:
                 raise RuntimeError("No installed N66 system is recorded; use Adopt or Install first")
@@ -564,8 +601,9 @@ class Flow:
             options += ["--wait-seconds", "0"]
         self.script("n66_boot_installed.py", *options)
         if self.done("adopt") and not self.done("install"):
-            if not ask_yes_no("Did this phone reach the iOS 16 home screen?"):
-                raise RuntimeError("The tethered boot was sent but not confirmed on the screen")
+            self.save("boot-sent")
+            print("[+] Tethered boot command sent. Check the phone's screen; USB verification was not requested.")
+            return
         self.save("boot")
         print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
         print("If the Phone icon is absent after Setup and Procursus is installed, run: ./n66ap.sh register-phone")
@@ -619,6 +657,29 @@ class Flow:
             print(f"Engine: {self.engine}")
 
 
+def choose_firmware_source(args: argparse.Namespace) -> None:
+    if args.firmware_dir:
+        return
+    while True:
+        print("\nOfficial firmware source")
+        print("  1. Use four IPSWs already in one folder")
+        print("  2. Download missing IPSWs")
+        print("  3. Cancel")
+        choice = builtins.input("Select 1-3: ").strip()
+        if choice == "1":
+            folder = Path(builtins.input("Folder containing the four IPSWs: ").strip()).expanduser()
+            if folder.is_dir():
+                args.firmware_dir = folder.resolve()
+                return
+            print("That folder does not exist.")
+        elif choice == "2":
+            return
+        elif choice == "3":
+            raise RuntimeError("Firmware preparation cancelled")
+        else:
+            print("Select a number from 1 to 3.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", nargs="?", default="menu",
@@ -629,38 +690,49 @@ def main() -> None:
     ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
     ap.add_argument("--existing-bundle", type=Path, help="Previously verified device-bound N66 boot bundle")
     args = ap.parse_args()
-    if args.command != "menu":
+
+    def execute(method: str) -> None:
         flow = Flow(args)
-        getattr(flow, "host_checks" if args.command == "doctor" else
-                "show_status" if args.command == "status" else
-                "register_phone" if args.command == "register-phone" else args.command)()
+        if method in ("full", "prepare", "capture", "build", "install") and not flow.done("prepare"):
+            choose_firmware_source(args)
+            flow.firmware_dir = args.firmware_dir
+        getattr(flow, "host_checks" if method == "doctor" else
+                "show_status" if method == "status" else
+                "register_phone" if method == "register-phone" else method)()
+
+    if args.command != "menu":
+        execute(args.command)
         return
-    actions = {"1": ("Full build and install from official IPSWs", "full"),
-               "2": ("Check host and official firmware", "prepare"),
-               "3": ("Capture stock N66 device data", "capture"),
-               "4": ("Build N66 images and patches", "build"),
-               "5": ("Install on the phone", "install"),
-               "6": ("Tethered boot", "boot"),
-               "7": ("Adopt a previously installed N66 phone", "adopt"),
-               "8": ("Register Phone app (existing Procursus)", "register_phone"),
-               "9": ("Show progress", "show_status")}
-    flow = None
+    advanced = {"1": ("Check host and official firmware", "prepare"),
+                "2": ("Capture stock N66 device data", "capture"),
+                "3": ("Build N66 images and patches", "build"),
+                "4": ("Continue installation on the phone", "install"),
+                "5": ("Adopt a previously installed N66 phone", "adopt"),
+                "6": ("Register Phone app (existing Procursus)", "register-phone")}
     while True:
         print("\nN66AP iOS 16.7.16 installer")
-        for key, (title, _) in actions.items():
-            print(f"  {key}. {title}")
-        print("  10. Exit")
-        choice = builtins.input("Select 1-10: ").strip()
-        if choice == "10":
+        print("  1. Build and install (resumes saved progress)")
+        print("  2. Tethered boot")
+        print("  3. Show progress")
+        print("  4. Advanced steps")
+        print("  5. Exit")
+        choice = builtins.input("Select 1-5: ").strip()
+        if choice == "5":
             return
-        if choice not in actions:
-            print("Select a number from 1 to 10.")
-            continue
-        title, method = actions[choice]
-        if ask_yes_no(f"Start: {title}?"):
-            if flow is None:
-                flow = Flow(args)
-            getattr(flow, method)()
+        if choice in {"1", "2", "3"}:
+            execute({"1": "full", "2": "boot", "3": "status"}[choice])
+        elif choice == "4":
+            print("\nAdvanced steps")
+            for key, (title, _) in advanced.items():
+                print(f"  {key}. {title}")
+            print("  7. Back")
+            selected = builtins.input("Select 1-7: ").strip()
+            if selected in advanced:
+                execute(advanced[selected][1])
+            elif selected != "7":
+                print("Select a number from 1 to 7.")
+        else:
+            print("Select a number from 1 to 5.")
 
 
 if __name__ == "__main__":

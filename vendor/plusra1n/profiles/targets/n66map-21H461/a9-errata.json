@@ -1,0 +1,581 @@
+{
+ "schema": 1,
+ "applies_to_both_boards": true,
+ "note": "Replace the iPadOS 17 (A10) boot-CPU errata block in start_first_cpu (HID0/HID1/HID3/S3_3_C15_C1_0 chicken bits) with the A9 errata block of the phone's working 16.7.16 kernel (HID13/HID8/HID7/S3_3_C15_C0_0 and the revision-specific S3_5_C15_C4_0 bit). The A10 block becomes NOPs; the A9 block runs from a code cave hooked just before the MMU switch (x12/x13 are dead there). Hardware 2026-12-02: all 10 pre-MMU checkpoints paint, then nothing.",
+ "remove": {
+  "va": "0xfffffff0071d4420",
+  "words": [
+   "0xd538f00d",
+   "0x9241f1ad",
+   "0xb24401ad",
+   "0xd518f00d",
+   "0xd538f00d",
+   "0xb26701ad",
+   "0xd518f00d",
+   "0xd53bf10d",
+   "0x927cf9ad",
+   "0xd51bf10d",
+   "0xd538f10d",
+   "0xb25401ad",
+   "0xd518f10d",
+   "0x927c2d8d",
+   "0xf101c1bf",
+   "0x540000e1",
+   "0xd538f30d",
+   "0x9266f9ad",
+   "0xd518f30d",
+   "0xd538f32d",
+   "0x9266f9ad",
+   "0xd518f32d"
+  ]
+ },
+ "block": {
+  "source": "16.7.16 port kernel, start_first_cpu after msr SCTLR_EL1 (+0x40..+0xac)",
+  "source_va": "0xfffffff00718b37c",
+  "words": [
+   "0xd538000c",
+   "0xd538fd0d",
+   "0x9278f9ad",
+   "0xd518fd0d",
+   "0xd538f80d",
+   "0xb27c1dad",
+   "0xd518f80d",
+   "0xd538f80d",
+   "0xb2481dad",
+   "0xd518f80d",
+   "0xd538f70d",
+   "0xb27601ad",
+   "0xd518f70d",
+   "0xd53bf00d",
+   "0x9249f9ad",
+   "0xd51bf00d",
+   "0x927c2d8d",
+   "0xf10101bf",
+   "0x54000121",
+   "0xaa0c03ed",
+   "0xb3700dad",
+   "0xd3505dad",
+   "0xf10081bf",
+   "0x54000081",
+   "0xd53df40d",
+   "0xb26201ad",
+   "0xd51df40d",
+   "0xd5033fdf"
+  ],
+  "sha256": "e952f029e4aa9023f636dc055e757f010c65c867a6141bf5c048ef4851af7f50"
+ },
+ "hook": {
+  "va": "0xfffffff0071d43c0",
+  "expected": "0xf28b27a0",
+  "label": "start_first_cpu +0x348 (movk x0: SCTLR value), before the MMU switch"
+ },
+ "nop": [
+  {
+   "va": "0xfffffff0071d43f8",
+   "expected": "0xd5181040",
+   "reason": "msr CPACR_EL1, x0 (FP enable) in start_first_cpu. On the A9 the KPP monitor traps EL1 writes to CPACR_EL1 to EL3 (its check hook); the A9 16.7.16 kernel never writes it during start and reaches the monitor through smc #0x11 first. iOS 17 (A10, no monitor) writes it here and the uninitialised monitor never returns (hardware 2026-12-02: ladder band before it paints, the band right after it does not). It is the kernel's only CPACR write."
+  }
+ ],
+ "patch": [
+  {
+   "va": "0xfffffff007337fb8",
+   "expected": "0xf9423c29",
+   "replacement": "0xf9416c29",
+   "kind": "load_offset",
+   "reason": "arm_vm_init reads boot_args->memSizeActual at +0x478 (the iOS 17 boot_args layout, 1024-byte CommandLine). iBoot-7459 (iOS 16, A9) writes the 608-byte CommandLine layout, so its memSizeActual is at +0x2d8 (where the A9 16.7.16 kernel reads it) and +0x478 is past the end of the structure. ldr x9, [x1, #0x478] -> ldr x9, [x1, #0x2d8]."
+  },
+  {
+   "va": "0xfffffff0075eac7c",
+   "expected": "0xb9447108",
+   "replacement": "0xb942d108",
+   "kind": "load_offset",
+   "reason": "boot_args->bootFlags: iOS 17 layout +0x470 -> iBoot-7459 (608-byte CommandLine) +0x2d0, as for memSizeActual."
+  },
+  {
+   "va": "0xfffffff00732470c",
+   "expected": "0xaa0d018c",
+   "replacement": "0xd280000c",
+   "kind": "aprr_result",
+   "reason": "pmap_page_protect_options_with_flush_range: old-PTE xPRR check (\"modifying an xPRR mapping\" panic). The A10 kernel XORs APRR_EL0/EL1 (S3_4_C15_C2_0/1) with their boot values to spot xPRR-remapped PTEs; the A9 has no APRR and the reads are MOVZ #0, so every read-only mapping looked xPRR-protected and the first RO-zone page panicked (hardware 2026-12-02: kauth_cred_init stopped in its first zalloc_ro). Result 0 = nothing is xPRR-protected, the A9 behaviour."
+  },
+  {
+   "va": "0xfffffff007324770",
+   "expected": "0xaa0c016b",
+   "replacement": "0xd280000b",
+   "kind": "aprr_result",
+   "reason": "pmap_page_protect_options_with_flush_range: new-PTE xPRR check (\"creating an xPRR mapping\" panic). The A10 kernel XORs APRR_EL0/EL1 (S3_4_C15_C2_0/1) with their boot values to spot xPRR-remapped PTEs; the A9 has no APRR and the reads are MOVZ #0, so every read-only mapping looked xPRR-protected and the first RO-zone page panicked (hardware 2026-12-02: kauth_cred_init stopped in its first zalloc_ro). Result 0 = nothing is xPRR-protected, the A9 behaviour."
+  },
+  {
+   "va": "0xfffffff00732864c",
+   "expected": "0xaa0c016b",
+   "replacement": "0xd280000b",
+   "kind": "aprr_result",
+   "reason": "pmap_protect path: old-PTE xPRR check. The A10 kernel XORs APRR_EL0/EL1 (S3_4_C15_C2_0/1) with their boot values to spot xPRR-remapped PTEs; the A9 has no APRR and the reads are MOVZ #0, so every read-only mapping looked xPRR-protected and the first RO-zone page panicked (hardware 2026-12-02: kauth_cred_init stopped in its first zalloc_ro). Result 0 = nothing is xPRR-protected, the A9 behaviour."
+  },
+  {
+   "va": "0xfffffff0073286b0",
+   "expected": "0xaa0c016b",
+   "replacement": "0xd280000b",
+   "kind": "aprr_result",
+   "reason": "pmap_protect path: new-PTE xPRR check. The A10 kernel XORs APRR_EL0/EL1 (S3_4_C15_C2_0/1) with their boot values to spot xPRR-remapped PTEs; the A9 has no APRR and the reads are MOVZ #0, so every read-only mapping looked xPRR-protected and the first RO-zone page panicked (hardware 2026-12-02: kauth_cred_init stopped in its first zalloc_ro). Result 0 = nothing is xPRR-protected, the A9 behaviour."
+  },
+  {
+   "va": "0xfffffff00732a650",
+   "expected": "0xaa090108",
+   "replacement": "0xd2800008",
+   "kind": "aprr_result",
+   "reason": "fast-fault path: xPRR check. The A10 kernel XORs APRR_EL0/EL1 (S3_4_C15_C2_0/1) with their boot values to spot xPRR-remapped PTEs; the A9 has no APRR and the reads are MOVZ #0, so every read-only mapping looked xPRR-protected and the first RO-zone page panicked (hardware 2026-12-02: kauth_cred_init stopped in its first zalloc_ro). Result 0 = nothing is xPRR-protected, the A9 behaviour."
+  },
+  {
+   "va": "0xfffffff007342648",
+   "expected": "0xd2800008",
+   "replacement": "0xd2800028",
+   "kind": "pan_read_one",
+   "reason": "\"context switch with PAN disabled\" check (pcb.c): kernel_a10cpu makes this PAN read MOVZ #0 (the A9 has no PAN), and the cbz after it panics. Reads 1 instead. These are the only two PAN reads in the kernel."
+  },
+  {
+   "va": "0xfffffff007343590",
+   "expected": "0xd2800008",
+   "replacement": "0xd2800028",
+   "kind": "pan_read_one",
+   "reason": "\"stack handoff with PAN disabled\" check: kernel_a10cpu makes this PAN read MOVZ #0 (the A9 has no PAN), and the cbz after it panics. Reads 1 instead. These are the only two PAN reads in the kernel."
+  },
+  {
+   "va": "0xfffffff007332ac4",
+   "expected": "0xa9ba6ffc",
+   "replacement": "0xd65f03c0",
+   "kind": "ret_function",
+   "reason": "rorgn_stash_range (tail call of machine_init). A10 AMCC/KTRR read-only-region code (amcc_rorgn_ppl_amcc.c). Its lock-regs parser (0xfffffff00733229c) looks up /chosen/lock-regs/amcc, which the A9 tree lacks (empty lock-regs node), and panics. Hardware 2026-12-02: the marker after machine_init never paints and the phone resets. The A9 16.7.16 kernel has no such code: skip it."
+  },
+  {
+   "va": "0xfffffff0073321e4",
+   "expected": "0xa9bd57f6",
+   "replacement": "0xd65f03c0",
+   "kind": "ret_function",
+   "reason": "rorgn_lockdown (machine_lockdown, bl at 0xfffffff00723f5b4). A10 AMCC/KTRR read-only-region code (amcc_rorgn_ppl_amcc.c). Its lock-regs parser (0xfffffff00733229c) looks up /chosen/lock-regs/amcc, which the A9 tree lacks (empty lock-regs node), and panics. Hardware 2026-12-02: the marker after machine_init never paints and the phone resets. The A9 16.7.16 kernel has no such code: skip it."
+  },
+  {
+   "va": "0xfffffff0071d0438",
+   "expected": "0x34000011",
+   "replacement": "0xd503201f",
+   "kind": "nop_selfloop",
+   "reason": "cbz w17, . (lockdown_done). Low reset vector (LowResetVectorBase 0xfffffff0071d0400) waits for the region bounds / lockdown flag the skipped rorgn functions would set; any CPU entering it (cpu1 start, wake from power-down) would spin forever. The KTRR msrs after these waits are already NOPs."
+  },
+  {
+   "va": "0xfffffff0071d0448",
+   "expected": "0xb4000011",
+   "replacement": "0xd503201f",
+   "kind": "nop_selfloop",
+   "reason": "cbz x17, . (rorgn_begin). Low reset vector (LowResetVectorBase 0xfffffff0071d0400) waits for the region bounds / lockdown flag the skipped rorgn functions would set; any CPU entering it (cpu1 start, wake from power-down) would spin forever. The KTRR msrs after these waits are already NOPs."
+  },
+  {
+   "va": "0xfffffff0071d0458",
+   "expected": "0xb4000013",
+   "replacement": "0xd503201f",
+   "kind": "nop_selfloop",
+   "reason": "cbz x19, . (rorgn_end). Low reset vector (LowResetVectorBase 0xfffffff0071d0400) waits for the region bounds / lockdown flag the skipped rorgn functions would set; any CPU entering it (cpu1 start, wake from power-down) would spin forever. The KTRR msrs after these waits are already NOPs."
+  },
+  {
+   "va": "0xfffffff005b55010",
+   "kind": "cbz_to_b",
+   "expected": "0x34000160",
+   "replacement": "0x14000008",
+   "target": "0xfffffff005b55030",
+   "why": "AppleImage4 6.3.0 chip getter (0xfffffff005b54f9c): crypto-hash-method 'sha1' (the A9 devicetree) selects a NULL chip because iOS 17 dropped the SHA1 AP chip; kmod realmain then reads chip+0x40+8*idx and data-aborts (hardware 2026-12-03, pc 0xfffffff005b5f930, lr 0xfffffff005b5b9e0). Branch to the 'aps2' CHIP_AP_SHA2_384 load at 0xfffffff005b55030 instead. Later digest-length mismatches with the SHA1 boot data are possible."
+  },
+  {
+   "va": "0xfffffff0072782bc",
+   "kind": "nop_bcond",
+   "expected": "0x54000303",
+   "replacement": "0xd503201f",
+   "why": "zalloc_ro_mut source validation, 'const memory' test (phys(src) >= [0xfffffff0071120a8] and phys(src)+size <= [0xfffffff0071120b0]). Those bounds are written only by rorgn_stash_range (0xfffffff007332d08/d20), which the lock-regs fix makes return at once (A9 has no AMCC read-only region), so they are 0 and the boot panicked 'zalloc_ro_mut failed: source ... not from RO zone map, current stack or const memory' (hardware 2026-12-03, after the ramdisk mounted). This branch falls through to the copy instead of the panic; nothing else reads the bounds' result here. (b.lo: below the lower bound)"
+  },
+  {
+   "va": "0xfffffff0072782cc",
+   "kind": "nop_bcond",
+   "expected": "0x54000288",
+   "replacement": "0xd503201f",
+   "why": "zalloc_ro_mut source validation, 'const memory' test (phys(src) >= [0xfffffff0071120a8] and phys(src)+size <= [0xfffffff0071120b0]). Those bounds are written only by rorgn_stash_range (0xfffffff007332d08/d20), which the lock-regs fix makes return at once (A9 has no AMCC read-only region), so they are 0 and the boot panicked 'zalloc_ro_mut failed: source ... not from RO zone map, current stack or const memory' (hardware 2026-12-03, after the ramdisk mounted). This branch falls through to the copy instead of the panic; nothing else reads the bounds' result here. (b.hi: past the upper bound)"
+  },
+  {
+   "va": "0xfffffff00733c55c",
+   "kind": "nop_bcond",
+   "expected": "0x54000120",
+   "replacement": "0xd503201f",
+   "why": "TRIPWIRE (diagnostic): handle_simd_trap's 'came from EL0' branch falls through, so any EL0 FP/SIMD access trap panics with 'ESR (0x%x) for SIMD trap from userland, actually came from kernel?' instead of SIGILL-ing the process. Remove once EL0 FP is confirmed."
+  },
+  {
+   "va": "0xfffffff0061fa1b8",
+   "expected": "0xb4000120",
+   "replacement": "0xd503201f",
+   "kind": "nop_cbz",
+   "reason": "AppleEmbeddedUSBArbitrator::start: provider->getProperty(\"no-pmu\") -> OSDynamicCast(OSData); cbz x0 skips the block that pins the cable type ([this+0x1c0] = USBHost) and calls publishResource(AppleUSBCableType). The phone DT's usb-complex has no no-pmu, so on iOS 17 AppleUSBCableType is never published, the arbitrator never publishes the usb-device nub, AppleNubSynopsysOTGDevice never starts and no IOUSBDeviceController registers (shim: USB init FAIL; Mac: no Apple USB device, hardware 2026-12-04). The working 16.x SSHRD kernel NOPs the same instruction (kernel_base.watchdog_usb, base D / NB1, 'Retain the historical no-PMU watchdog/USB path'). Port of the USB half of NB1 only; no watchdog sites, no boot-args, no DT edit."
+  }
+ ],
+ "rewrite": [
+  {
+   "va": "0xfffffff00728cd08",
+   "expected": [
+    "0xaa0003f4",
+    "0xb9402008",
+    "0x71000d1f",
+    "0x540003e1",
+    "0xb9400688",
+    "0x7101511f",
+    "0x54000381",
+    "0x79405e88",
+    "0x53103d08",
+    "0x7144411f",
+    "0x54000441",
+    "0x79407e88",
+    "0x53103d08",
+    "0x7144411f",
+    "0x540003c1",
+    "0x79409e88",
+    "0x53103d08",
+    "0x7144411f",
+    "0x54000341",
+    "0xaa0403f3",
+    "0xf9400680",
+    "0x52800001",
+    "0x52800002",
+    "0x52800043",
+    "0x97fe1314",
+    "0xaa0003f5",
+    "0xf8424281",
+    "0xf8434282",
+    "0xf8444283",
+    "0x97fe149a",
+    "0xb9000a60",
+    "0xaa1503e0",
+    "0x97ff1f27",
+    "0x14000004"
+   ],
+   "replacement": [
+    "0xb9402008",
+    "0x7100051f",
+    "0x54000401",
+    "0xb9400408",
+    "0x7101011f",
+    "0x540003a1",
+    "0x79405c08",
+    "0x7108451f",
+    "0x54000481",
+    "0xb9403016",
+    "0x71000edf",
+    "0x540002e8",
+    "0xf8424014",
+    "0xaa0403f3",
+    "0xf9400400",
+    "0x52800001",
+    "0x52800002",
+    "0x52800043",
+    "0x97fe131a",
+    "0xaa0003f5",
+    "0xaa1f03e1",
+    "0xaa1f03e2",
+    "0xaa1f03e3",
+    "0x340000d6",
+    "0xf9400281",
+    "0x36080096",
+    "0xf9400682",
+    "0x36000056",
+    "0xf9400a83",
+    "0x97fe149a",
+    "0xb9000a60",
+    "0xaa1503e0",
+    "0x97ff1f27",
+    "0x14000004"
+   ],
+   "branch_targets": [
+    "0xfffffff00728cd90",
+    "0xfffffff00728cdb8",
+    "0xfffffff00728cd9c",
+    "0xfffffff0072119b8",
+    "0xfffffff007211fe4",
+    "0xfffffff007254a24"
+   ],
+   "why": "iOS 17 (xnu-10002) turned task MIG id 3403 into _kernelrpc_mach_ports_register3: exactly 3 inline port descriptors, kernel size 0x54. The ramdisk's iOS 16 libsystem_kernel still sends the old mach_ports_register: one OOL_PORTS descriptor (kernel size 0x40, halfword 0x211), count = 1 from launchd. The stub's first check (descriptor count == 3, 0xfffffff00728cd0c) answers MIG_BAD_ARGUMENTS and launchd exits 'could not set up inheritance port' (namespace 7). This body (cd08..cd78; cd7c..cd8c unchanged) validates the iOS 16 request exactly as the iOS 16 stub does (desc count 1, size 0x40, 0x211, count <= 3), loads up to 3 ports from the kernel OOL array (unused slots IP_NULL) and calls the same convert-to-task (0x...119b8), register3 implementation (0x...11fe4) and task release (0x...54a24) as before. Errors leave through the stub's own -304/-300 exits with the reply pointer x3 untouched. Known: the OOL array (8 bytes for launchd) is not freed on success; iOS 17-format 3403 requests are now refused (no iOS 17 userland here); mach_ports_lookup (3404) still replies in the iOS 17 format.",
+   "userland": "ios16"
+  },
+  {
+   "va": "0xfffffff00728cdc0",
+   "expected": [
+    "0xd10143ff",
+    "0xa90257f6",
+    "0xa9034ff4",
+    "0xa9047bfd",
+    "0x910103fd",
+    "0xaa0303f3",
+    "0xa9017fff",
+    "0xf90007ff",
+    "0xb9400008",
+    "0x37f80448",
+    "0xb9400408",
+    "0x7100811f",
+    "0x540003e1",
+    "0xb0ffebe8",
+    "0xfd433500",
+    "0xfc02c260",
+    "0xfc03c260",
+    "0xfc04c260",
+    "0xf9400400",
+    "0x52800001",
+    "0x52800002",
+    "0x52800043",
+    "0x97fe12e8",
+    "0xaa0003f4",
+    "0x910063e1",
+    "0x910043e2",
+    "0x910023e3",
+    "0x97fe14d0",
+    "0xaa0003f5",
+    "0xb4000174",
+    "0x91004280",
+    "0x885f7c08",
+    "0x51000509",
+    "0x880afc09",
+    "0x35ffffaa",
+    "0x340003e8",
+    "0x71000501",
+    "0x540003c0",
+    "0xaa1403e0",
+    "0x97fee924",
+    "0x340001b5",
+    "0xb9002a75",
+    "0x14000003",
+    "0x128025e8",
+    "0xb9002a68",
+    "0xd0003208",
+    "0xf9421908",
+    "0xf9001268"
+   ],
+   "replacement": [
+    "0xd10143ff",
+    "0xa90257f6",
+    "0xa9034ff4",
+    "0xa9047bfd",
+    "0x910103fd",
+    "0xaa0303f3",
+    "0xaa0403f6",
+    "0xb9400008",
+    "0x37f80488",
+    "0xb9400408",
+    "0x7100811f",
+    "0x54000421",
+    "0x3940b668",
+    "0x52a04229",
+    "0x33181d09",
+    "0xb9002e69",
+    "0xf9400400",
+    "0x52800001",
+    "0x52800002",
+    "0x52800043",
+    "0x97fe12ea",
+    "0xaa0003f4",
+    "0x910063e1",
+    "0x910043e2",
+    "0x910023e3",
+    "0x97fe14d2",
+    "0xaa0003f5",
+    "0xaa1403e0",
+    "0x97ff1efd",
+    "0x35000215",
+    "0x94000001",
+    "0xd14353c0",
+    "0xd1343000",
+    "0xb2400000",
+    "0x52800301",
+    "0x52800002",
+    "0xd2800003",
+    "0x97fe2540",
+    "0x528000d5",
+    "0xb40000c0",
+    "0xa94123e9",
+    "0xf94007ea",
+    "0x1400000b",
+    "0xd503201f",
+    "0x128025f5",
+    "0xb9002a75",
+    "0xd2c00028",
+    "0xf9001268"
+   ],
+   "branch_targets": [
+    "0xfffffff0072119b8",
+    "0xfffffff00721216c",
+    "0xfffffff007216354",
+    "0xfffffff007254a24",
+    "0xfffffff00728ce94"
+   ],
+   "why": "iOS 17 (xnu-10002) turned task MIG id 3404 into mach_ports_lookup3: the reply carries 3 inline port descriptors (kernel size 0x54). The ramdisk's iOS 16 libsystem_kernel mach_ports_lookup only accepts the old reply (one OOL_PORTS descriptor, user size 0x38, halfword 0x211, count == portsCnt) and returns MIG_TYPE_ERROR; libxpc's load-time initializer in xpcproxy then traps ('Kernel bug: mach_ports_lookup() failed.', brk) -> 'xpcproxy exited due to SIGTRAP' (hardware 2026-12-03). 3404 stub body A (same frame): validate the request as before, write the OOL_PORTS template as task_threads does, call the same convert-to-task (0x...119b8) and lookup3 implementation (0x...1216c), release the task (0x...54a24), allocate the 3-entry port array from the mach_port_ool_t kalloc_type view as task_threads does (0x...16354), then block B; errors store RetCode/NDR as the original and fall into the original epilogue.",
+   "userland": "ios16"
+  },
+  {
+   "va": "0xfffffff00728ce94",
+   "expected": [
+    "0xf9400fe8",
+    "0xf8024268",
+    "0xf9400be8",
+    "0xf8034268",
+    "0xf94007e8",
+    "0xf8044268",
+    "0xb9400268",
+    "0x32010108",
+    "0x52800a89",
+    "0x29002668",
+    "0x52800068",
+    "0xb9002268",
+    "0x17ffffef",
+    "0x94189c07",
+    "0x88dffc1f",
+    "0x17ffffe2"
+   ],
+   "replacement": [
+    "0xa9002408",
+    "0xf900080a",
+    "0xf8024260",
+    "0x52800068",
+    "0xb9003268",
+    "0xb9000ac8",
+    "0xd2c00029",
+    "0xf90002c9",
+    "0xb9400268",
+    "0x32010108",
+    "0x52800809",
+    "0x29002668",
+    "0x52800028",
+    "0xb9002268",
+    "0x17ffffed",
+    "0xd503201f"
+   ],
+   "branch_targets": [
+    "0xfffffff00728ce80"
+   ],
+   "why": "iOS 17 (xnu-10002) turned task MIG id 3404 into mach_ports_lookup3: the reply carries 3 inline port descriptors (kernel size 0x54). The ramdisk's iOS 16 libsystem_kernel mach_ports_lookup only accepts the old reply (one OOL_PORTS descriptor, user size 0x38, halfword 0x211, count == portsCnt) and returns MIG_TYPE_ERROR; libxpc's load-time initializer in xpcproxy then traps ('Kernel bug: mach_ports_lookup() failed.', brk) -> 'xpcproxy exited due to SIGTRAP' (hardware 2026-12-03). 3404 stub body B (former unreachable tail): fill the array [p1,p2,p3], point the descriptor at it (count 3), write NDR + portsCnt 3 to the out-data, mark the reply complex with size 0x40 and one descriptor, return through the original epilogue (0x...ce80).",
+   "userland": "ios16"
+  },
+  {
+   "va": "0xfffffff00710e1d0",
+   "expected": [
+    "0x00000003",
+    "0x00000054"
+   ],
+   "replacement": [
+    "0x00000001",
+    "0x00000040"
+   ],
+   "branch_targets": [],
+   "why": "iOS 17 (xnu-10002) turned task MIG id 3404 into mach_ports_lookup3: the reply carries 3 inline port descriptors (kernel size 0x54). The ramdisk's iOS 16 libsystem_kernel mach_ports_lookup only accepts the old reply (one OOL_PORTS descriptor, user size 0x38, halfword 0x211, count == portsCnt) and returns MIG_TYPE_ERROR; libxpc's load-time initializer in xpcproxy then traps ('Kernel bug: mach_ports_lookup() failed.', brk) -> 'xpcproxy exited due to SIGTRAP' (hardware 2026-12-03). Task subsystem routine entry for 3404: reply descriptor count 3 -> 1 and max reply 0x54 -> 0x40, as task_threads (3402); the kobject server sizes the reply and the out-data pointer from it.",
+   "userland": "ios16"
+  },
+  {
+   "va": "0xfffffff005b6eb64",
+   "expected": [
+    "0x0a08001b"
+   ],
+   "replacement": [
+    "0x5280001b"
+   ],
+   "branch_targets": [],
+   "why": "iOS 17 AMFI enforces launch constraints that iOS 16 does not hand to ad-hoc trust-cache binaries. At the single decision point (AMFI mac_proc_check_launch_constraints -> evaluator 0xfffffff005b6e634 -> logger 0xfffffff005b6eae4), the enforce bool w27 = global_enforce_flag() & (violation.no_enforce_marker). For xpcproxy (category 6, marker set) it is 0 -> '(not enforcing)', logged, exec allowed; for /usr/local/bin/restored_external (category 8, in-tc-with-constraint-category, marker 0) it is 1 -> '(enforcing)', exec refused with OS_REASON_EXEC (namespace 9), so launchd's SSH job never starts (hardware 2026-12-03). 'and w27,w0,w8' -> 'movz w27,#0' makes every launch-constraint violation take AMFI's own not-enforcing path (allow + log), the iOS 16 outcome. The trust-cache code-signature check is untouched: a binary whose cdhash is not in the ramdisk trust cache is still refused."
+  },
+  {
+   "va": "0xfffffff005b71f70",
+   "expected": [
+    "0xf9404bf7",
+    "0xf90003f7",
+    "0xd0ffc2a0",
+    "0x91288400",
+    "0x14000303"
+   ],
+   "replacement": [
+    "0xd0008cc8",
+    "0x397e0508",
+    "0x340060a8",
+    "0x52800015",
+    "0x17ffd00d"
+   ],
+   "branch_targets": [
+    "0xfffffff005b72b8c",
+    "0xfffffff005b65fb4"
+   ],
+   "data_targets": [
+    "0xfffffff006d0b000"
+   ],
+   "why": "iOS 17 AMFI mac_vnode_check_signature hard-rejects a binary with no CMS signature slot: the CMS slot lookup returns 0 for the SSHRD shim /usr/local/bin/restored_external (unsigned), so the no-CMS block at 0xfffffff005b71f70 logs 'has no CMS blob?' and branches to the fatal tail (returns failure), refusing the exec (OS_REASON_EXEC, namespace 9). iOS 16's twin routine instead continues to legacy validation and leaves accept/reject to cs_enforcement, which the boot disables (cs_enforcement_disable=1). AMFI does not persist cs_enforcement_disable, but it does keep a demotion flag f81 (global 0xfffffff006d0bf81) set from /chosen amfi-only-platform-code (==0 on this boot, so f81=1 = demoted/research posture). This 5-word in-place rewrite of the no-CMS block reads f81: when f81=0 (enforcing device) it branches to the original fatal tail unchanged; when f81=1 (demoted, this boot) it returns success (w21=0 via the clean epilogue 0xfffffff005b72c90), accepting the unsigned binary as iOS 16 does. Gated on demotion, so enforcing devices are unaffected. Covers every later no-CMS exec (dropbear, etc.). The success epilogue skips an OSObject release (tiny per-check leak) and the stack check; acceptable for a RAM-only tether. Hardware 2026-12-03. Follow-up (hardware 2026-12-03): accepting the binary as valid is not enough -- the image stayed non-platform, the kernel rejected the spawn, and launchd reboot(RB_PANIC)'d with 'unexpected exec of non-platform binary' (a launchd string, not a kernel one). So the demoted success path now also sets CS_PLATFORM_BINARY (bit 26) in *cs_flags (x28 = the arg x4, mov x28,x4 at entry) via a 4-word cave, matching how iOS 16 effectively treats these ramdisk binaries. Gated on f81, so enforcing devices are unchanged."
+  },
+  {
+   "va": "0xfffffff005b65fb4",
+   "expected": [
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000"
+   ],
+   "replacement": [
+    "0xb9400388",
+    "0x32060108",
+    "0xb9000388",
+    "0x14003334"
+   ],
+   "branch_targets": [
+    "0xfffffff005b72c90"
+   ],
+   "why": "Cave reached only from the AMFI f81 demoted-accept path (0xfffffff005b71f80): ldr w8,[x28]; orr w8,w8,#0x4000000 (CS_PLATFORM_BINARY); str w8,[x28]; b 0xfffffff005b72c90 (the same success epilogue, w21=0). Marks the f81-accepted no-CMS image as a platform binary so the spawn is not rejected and launchd does not reboot(RB_PANIC) 'unexpected exec of non-platform binary'. Dead zero padding after a 'br x16' stub (0xfffffff005b65fb0); no inbound branches. x28 = *cs_flags, invariant from entry. Demotion-gated via the caller."
+  },
+  {
+   "va": "0xfffffff005b72cc8",
+   "expected": [
+    "0x12060109"
+   ],
+   "replacement": [
+    "0x17ff50e8"
+   ],
+   "branch_targets": [
+    "0xfffffff005b47068"
+   ],
+   "why": "iOS 17 AMFI final platform gate (0xfffffff005b72cb4+, feeds 'disallowed on non-platform process' / 'only platform binaries until developer mode resolved'). A signed binary whose cdhash is NOT in the loaded trust cache reaches here without CS_PLATFORM_BINARY; 'and w9,w8,#0x4000000; cbz w9,reject' then routes it to the non-platform path, so launchd reboot(RB_PANIC)s 'unexpected exec of non-platform binary' on restored_external (which carries the platform-application entitlement and should be platform). The trust-cache hit path (0xfffffff005b71bfc) already does 'orr w8,#0x4000000'; this makes the gate do the same when f81 (demoted) is set, via a cave: force CS_PLATFORM_BINARY in *cs_flags before the 'and', so w9 is non-zero and the binary is platform, as iOS 16 effectively treats trust-cached ramdisk binaries. Gated on f81; enforcing devices are byte-identical."
+  },
+  {
+   "va": "0xfffffff005b47068",
+   "expected": [
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000"
+   ],
+   "replacement": [
+    "0x90008e2a",
+    "0x397e054a",
+    "0x3400006a",
+    "0x32060108",
+    "0xb9000388",
+    "0x12060109",
+    "0x1400af13"
+   ],
+   "branch_targets": [
+    "0xfffffff005b72ccc"
+   ],
+   "data_targets": [
+    "0xfffffff006d0b000"
+   ],
+   "why": "Cave reached only from the AMFI final platform gate when f81 (demoted). w8 = *cs_flags (loaded at 0xfffffff005b72cc4). adrp x10,0x..6d0b000; ldrb w10,[x10,#0xf81]; cbz w10,Lorig (not demoted -> original 'and'); orr w8,w8,#0x4000000 (force CS_PLATFORM_BINARY); str w8,[x28]; Lorig: and w9,w8,#0x4000000; b 0xfffffff005b72ccc. Dead zero padding in AMFI __TEXT_EXEC, no inbound branches. x28 = *cs_flags."
+  },
+  {
+   "va": "0xfffffff0065a22d4",
+   "expected": [
+    "0x9400485c"
+   ],
+   "replacement": [
+    "0xd2800000"
+   ],
+   "branch_targets": [],
+   "why": "AppleNubSynopsysOTGDevice::start (0xfffffff0065a21f0) looks up its devicetree function 'function-usb_500_100' (string 0xfffffff0056466ea) before super::start: bl 0xfffffff0065b4444 here, result stored at [x19,#0x450], cbz x0 at +8 skips the follow-up. The function points at /dock ('CHRG'), which only AppleTriStar registers, and AppleTriStar needs the D2255 PMU driver that iOS 17 lacks, so the lookup (timeout -1) never returns: diagnostic #3 (hardware 2026-12-04) proved the arbitrator publishes the usb-device nub, yet no IOUSBDeviceController registers. mov x0, #0 makes the lookup return NULL; every use of +0x450 is null-checked. Charger: skips only the driver's 500/100 mA current-limit request to /dock; the charger stays at its power-on default. No PMU, charger, battery or VBUS register is written.",
+   "dropped_by": "charging",
+   "dropped_by_note": "P5 (REHOST.md): `ios17-kernel --charging` (requires --pmu --sn2400 and the charger personality released) leaves this rewrite out, restoring Apple's function-usb_500_100 lookup: TriStar now registers IOFunctionParent00000095 (/dock), so the lookup returns and the USB stack's 0/100/500/2100 mA allowance reaches the charger. Without TriStar it would wait forever (USB init FAIL)."
+  }
+ ]
+}

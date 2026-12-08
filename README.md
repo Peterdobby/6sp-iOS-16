@@ -18,7 +18,8 @@ For four locally downloaded official IPSWs:
 
 See the [complete CLI guide](docs/N66AP_FULL_CLI.md) for requirements,
 stage-by-stage use, DFU steps, resume behavior, and limitations.
-Continue/cancel prompts accept Y or N.
+The menu offers a numbered choice between existing official IPSWs and
+downloading them. Only deletion of phone APFS volumes asks Y/N.
 An already installed N66AP phone can import its verified boot bundle with
 `./n66ap.sh adopt --existing-bundle /path/to/n66ap-20H392-boot`.
 
@@ -28,8 +29,8 @@ This project builds on the MIT-licensed
 [yigitzra1n](https://github.com/yigitocak0-sys/yigitzra1n) iOS 16 port by
 Yigit Ocak. Its N66AP system build engine is the BSD-3-Clause licensed
 [Plusra1n](https://github.com/drift0x/plusra1n) project at commit
-`e7445866a07d06470c9c1cc85aa1c8f2401da493`. The CLI fetches that
-exact source revision and checks it before use. See [third-party notices](THIRD_PARTY.md).
+`e7445866a07d06470c9c1cc85aa1c8f2401da493`. Its N66 build and flashing
+source is bundled and hash-checked locally. See [third-party notices](THIRD_PARTY.md).
 
 No Apple firmware, signing tickets, or device-bound boot images are included
 in this repository. They remain in the local APFS workspace.

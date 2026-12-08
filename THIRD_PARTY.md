@@ -5,9 +5,10 @@
   kernel and userland patch code and retains the MIT notice in `LICENSE`.
 - [Plusra1n](https://github.com/drift0x/plusra1n), BSD-3-Clause License,
   source revision `e7445866a07d06470c9c1cc85aa1c8f2401da493`. The
-  installer fetches and verifies this build engine on the user's computer.
-  Its code and bundled third-party binaries are not copied into this Git
-  repository; see the fetched engine's `LICENSE` and `THIRD_PARTY.md`.
+  N66 build and flashing source is included under `vendor/plusra1n/` and
+  verified against its manifest before use. Its `LICENSE` and
+  `THIRD_PARTY.md` are retained there. Unrelated app and documentation files
+  are excluded.
 - [pyimg4](https://pypi.org/project/pyimg4/) version `0.8.9`, MIT License,
   fetched into a local Python virtual environment for the Mav13 kernel
   graft. It is not vendored here.
