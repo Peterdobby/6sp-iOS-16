@@ -19,6 +19,8 @@ For four locally downloaded official IPSWs:
 See the [complete CLI guide](docs/N66AP_FULL_CLI.md) for requirements,
 stage-by-stage use, DFU steps, resume behavior, and limitations.
 Continue/cancel prompts accept Y or N.
+An already installed N66AP phone can import its verified boot bundle with
+`./n66ap.sh adopt --existing-bundle /path/to/n66ap-20H392-boot`.
 
 ## Source and credit
 

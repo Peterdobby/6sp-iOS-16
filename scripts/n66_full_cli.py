@@ -32,6 +32,7 @@ D21_URL = ("https://updates.cdn-apple.com/2025FallFCS/fullrestores/122-76738/"
            "B6C604B4-548E-401F-BBFF-916E3FFDF235/" + D21_NAME)
 STOCK_NAME = "iPhone_5.5_15.8.8_19H422_Restore.ipsw"
 STOCK_SHA1 = "e44b9964d6a1cdaf8f3ed5d1675959da806301cf"
+LOCAL_EXISTING_BUNDLE = ROOT.parent / "upstream/build/n66ap-20H392-boot"
 
 
 def ask_yes_no(question: str) -> bool:
@@ -126,6 +127,8 @@ class Flow:
         self.workspace = workspace_path(args.workspace, 45 if args.firmware_dir else 60)
         self.engine = (args.engine.expanduser().resolve() if args.engine else self.workspace / "plusra1n")
         self.firmware_dir = args.firmware_dir.expanduser().resolve() if args.firmware_dir else None
+        self.existing_bundle = (args.existing_bundle.expanduser().resolve()
+                                if args.existing_bundle else LOCAL_EXISTING_BUNDLE)
         self._plus_ipsw: Path | None = None
         self._images: tuple[Path, Path] | None = None
         self.artifacts = self.workspace / "artifacts"
@@ -498,12 +501,45 @@ class Flow:
         self.save("install")
         print("[+] N66AP 20H392 is installed on disk1s8. Force-restart into DFU for first boot.")
 
+    def adopt(self) -> None:
+        from n66_boot_installed import check_import, import_bundle
+
+        source = self.existing_bundle
+        if not source.is_dir():
+            raise RuntimeError(f"Existing boot bundle not found: {source}; pass --existing-bundle PATH")
+        receipt = check_import(source)
+        ecid = int(receipt["ecid"], 16)
+        if self.expected_ecid() is not None and self.expected_ecid() != ecid:
+            raise RuntimeError("This workspace is bound to a different phone")
+        destination = self.artifacts / "boot"
+        if destination.exists():
+            previous = check_import(destination)
+            if previous["ecid"] != receipt["ecid"] or previous["images"] != receipt["images"]:
+                raise RuntimeError("Workspace already has a different device-bound boot bundle")
+        else:
+            import_bundle(source, destination, source / "gaster", replace=False)
+        self.status["device_ecid"] = receipt["ecid"]
+        self.status["existing_bundle_source"] = str(source)
+        self.save("adopt")
+        print(f"[+] Adopted the verified iOS 16 installation for ECID {receipt['ecid']}.")
+
     def boot(self) -> None:
-        if not self.done("install"):
-            raise RuntimeError("Install the verified N66 system before tethered boot")
-        self.ensure_engine()
+        if not self.done("install") and not self.done("adopt"):
+            if self.existing_bundle.is_dir() and ask_yes_no(
+                    f"Use the verified existing boot bundle at {self.existing_bundle}?"):
+                self.adopt()
+            else:
+                raise RuntimeError("No installed N66 system is recorded; use Adopt or Install first")
+        if self.done("install"):
+            self.ensure_engine()
         self.require_dfu()
-        self.script("n66_boot_installed.py", "boot", "--bundle", str(self.artifacts / "boot"))
+        options = ["boot", "--bundle", str(self.artifacts / "boot")]
+        if self.done("adopt") and not self.done("install"):
+            options += ["--wait-seconds", "0"]
+        self.script("n66_boot_installed.py", *options)
+        if self.done("adopt") and not self.done("install"):
+            if not ask_yes_no("Did this phone reach the iOS 16 home screen?"):
+                raise RuntimeError("The tethered boot was sent but not confirmed on the screen")
         self.save("boot")
         print("[+] N66AP iOS 16.7.16 booted. Complete Setup Assistant on the phone.")
         print("If the Phone icon is absent after Setup and Procursus is installed, run: ./n66ap.sh register-phone")
@@ -545,8 +581,10 @@ class Flow:
     def show_status(self) -> None:
         print("N66AP 20H392 workflow")
         print(f"Workspace: {self.workspace}")
-        for name in ("prepare", "capture", "build", "install", "boot"):
+        for name in ("prepare", "capture", "build", "install", "adopt", "boot"):
             print(f"  {name:8} {'completed' if self.done(name) else 'pending'}")
+        if self.done("adopt"):
+            print(f"Existing boot source: {self.status.get('existing_bundle_source')}")
         if self.engine.exists():
             print(f"Engine: {self.engine}")
 
@@ -554,11 +592,12 @@ class Flow:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", nargs="?", default="menu",
-                    choices=("menu", "doctor", "prepare", "capture", "build", "install", "boot",
+                    choices=("menu", "doctor", "prepare", "capture", "build", "install", "adopt", "boot",
                              "register-phone", "full", "status"))
     ap.add_argument("--workspace", type=Path, default=ROOT.parent / "n66ap-cli-work")
     ap.add_argument("--engine", type=Path, help="Use an existing pinned Plusra1n source checkout")
     ap.add_argument("--firmware-dir", type=Path, help="Directory with the four official IPSWs")
+    ap.add_argument("--existing-bundle", type=Path, help="Previously verified device-bound N66 boot bundle")
     args = ap.parse_args()
     if args.command != "menu":
         flow = Flow(args)
@@ -572,19 +611,20 @@ def main() -> None:
                "4": ("Build N66 images and patches", "build"),
                "5": ("Install on the phone", "install"),
                "6": ("Tethered boot", "boot"),
-               "7": ("Register Phone app (existing Procursus)", "register_phone"),
-               "8": ("Show progress", "show_status")}
+               "7": ("Adopt a previously installed N66 phone", "adopt"),
+               "8": ("Register Phone app (existing Procursus)", "register_phone"),
+               "9": ("Show progress", "show_status")}
     flow = None
     while True:
         print("\nN66AP iOS 16.7.16 installer")
         for key, (title, _) in actions.items():
             print(f"  {key}. {title}")
-        print("  9. Exit")
-        choice = builtins.input("Select 1-9: ").strip()
-        if choice == "9":
+        print("  10. Exit")
+        choice = builtins.input("Select 1-10: ").strip()
+        if choice == "10":
             return
         if choice not in actions:
-            print("Select a number from 1 to 9.")
+            print("Select a number from 1 to 10.")
             continue
         title, method = actions[choice]
         if ask_yes_no(f"Start: {title}?"):

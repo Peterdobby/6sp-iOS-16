@@ -48,8 +48,25 @@ class FirmwareExtractionTests(unittest.TestCase):
 
 
 class PromptTests(unittest.TestCase):
+    def test_adopt_rejects_a_bundle_for_another_phone(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            source = root / "existing"
+            source.mkdir()
+            flow = object.__new__(Flow)
+            flow.existing_bundle = source
+            flow.artifacts = root / "artifacts"
+            flow.artifacts.mkdir()
+            flow.status = {"schema": 1, "target": "n66ap-20H392",
+                           "device_ecid": "0x1", "steps": {}}
+            with patch("n66_boot_installed.check_import", return_value={"ecid": "0x2"}), \
+                    patch("n66_boot_installed.import_bundle") as importer:
+                with self.assertRaisesRegex(RuntimeError, "different phone"):
+                    flow.adopt()
+                importer.assert_not_called()
+
     def test_menu_opens_without_creating_a_workspace(self) -> None:
-        with patch.object(sys, "argv", ["n66ap.sh"]), patch("builtins.input", return_value="9"), \
+        with patch.object(sys, "argv", ["n66ap.sh"]), patch("builtins.input", return_value="10"), \
                 patch("n66_full_cli.workspace_path", side_effect=AssertionError("workspace opened")), \
                 redirect_stdout(io.StringIO()):
             main()

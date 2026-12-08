@@ -56,6 +56,23 @@ The menu offers Prepare, Capture, Build, Install, Tethered boot, and Status.
 Run the same stage again after a failure; completed stages and verified
 artifacts are reused. `./n66ap.sh status` shows progress.
 
+### Use a previously installed N66AP phone
+
+A fresh CLI workspace has no installation record. If this phone already has
+the port installed, import its existing **device-bound** boot bundle once:
+
+```sh
+./n66ap.sh adopt --existing-bundle /path/to/n66ap-20H392-boot
+./n66ap.sh boot
+```
+
+The bundle's images, receipt, board and ECID are checked before import.
+The menu's Tethered boot option also offers a verified bundle found in the
+sibling `upstream/build/n66ap-20H392-boot` directory. An adopted phone can
+confirm the home screen with Y/N when USB lockdown does not enumerate; an
+unconfirmed boot is never marked successful. The bundle is private and is
+never uploaded to GitHub.
+
 If the Phone icon is absent after Setup Assistant and this phone already has
 a Procursus rootless bootstrap, run `./n66ap.sh register-phone`. It verifies
 the staged app, enters mobile's LaunchServices domain, registers the icon,
