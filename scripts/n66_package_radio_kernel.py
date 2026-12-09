@@ -8,6 +8,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from n66_vendor import verify as verify_vendor
@@ -64,7 +65,11 @@ def package(engine: Path, python: Path, output: Path, plan: bool = False) -> dic
         return baseline
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists() and digest(output) != GRAFT_SHA256:
-        raise ValueError("An unrecognized kernel already exists at the output path")
+        if output.is_symlink() or not output.is_file():
+            raise ValueError("Kernel output must be a regular file")
+        previous = output.with_name(output.name + f".unverified-{time.time_ns()}")
+        output.rename(previous)
+        print(f"[+] Preserved the previous unverified graft at {previous}")
     if not output.exists():
         subprocess.run([str(python), str(Path(__file__).with_name("relink_baseband_mav13.py")),
                         "--kc-dst", str(source_raw), "--out", str(output)], check=True)

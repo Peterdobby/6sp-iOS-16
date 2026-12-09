@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 import argparse
+import hashlib
+import json
 import base64
 from collections import deque
 import re
@@ -9,7 +11,6 @@ import ssl
 import struct
 import subprocess
 import sys
-import tempfile
 import urllib.request
 import zlib
 from pathlib import Path
@@ -251,47 +252,20 @@ def ensure_donor_macho(cache_dir: Path) -> bytes:
     macho_p.write_bytes(data)
     return data
 
-def compile_d2255_bridge():
-    with tempfile.TemporaryDirectory(prefix="d2255_bridge_") as td:
-        td_p = Path(td)
-        src_p = td_p / "bridge.c"
-        obj_p = td_p / "bridge.o"
-        src_p.write_text(D2255_BRIDGE_C)
-        import platform
-        is_darwin = platform.system() == "Darwin"
-        clang_bin = "/usr/bin/clang" if is_darwin else (shutil.which("clang") or "/usr/bin/clang")
-        cc_cmd = [
-            clang_bin,
-            "-target",
-            "arm64-apple-ios16.0",
-        ]
-        if not is_darwin:
-            cc_cmd.append("-ffreestanding")
-        cc_cmd.extend(
-            [
-                "-Wno-incompatible-sysroot",
-                "-O2",
-                "-fno-builtin",
-                "-fno-stack-protector",
-                "-fno-exceptions",
-                "-fomit-frame-pointer",
-                "-nostdlib",
-                "-c",
-                str(src_p),
-                "-o",
-                str(obj_p),
-            ]
-        )
-        subprocess.run(cc_cmd, check=True)
-        obj = obj_p.read_bytes()
-        m = rl.parse_macho(obj)
-        text_sec = m["segs"][0]["sects"][0]
-        assert text_sec["nreloc"] == 0, f"Expected 0 relocs in D2255 bridge, got {text_sec['nreloc']}"
-        code = obj[text_sec["offset"] : text_sec["offset"] + text_sec["size"]]
-        syms, _ = rl.load_symtab(obj, m["symtab"])
-        off_noop = syms["_d2255_noop"] - text_sec["addr"]
-        off_call = syms["_d2255_gpio_call"] - text_sec["addr"]
-        return code, off_noop, off_call
+def load_d2255_bridge():
+    """Load the bridge code embedded in the verified N66 kernel."""
+    record = json.loads((ROOT_DIR / "assets/d2255_bridge.json").read_text())
+    code = bytes.fromhex(record["code_hex"])
+    if (record.get("schema"), record.get("architecture"), len(code)) != (1, "arm64", 384):
+        raise ValueError("Unexpected pinned D2255 bridge format")
+    expected = "8f8300a6814c30267d8c911139fc2a2766c21deab6ad703a8fe20f773fbffbf9"
+    if hashlib.sha256(code).hexdigest() != expected or record["code_sha256"] != expected:
+        raise ValueError("Pinned D2255 bridge code changed")
+    if hashlib.sha256(D2255_BRIDGE_C.encode()).hexdigest() != record["source_sha256"]:
+        raise ValueError("D2255 bridge source changed; rebuild and validate before updating its code")
+    if (record["noop_offset"], record["call_offset"]) != (0, 4):
+        raise ValueError("Pinned D2255 bridge entry points changed")
+    return code, record["noop_offset"], record["call_offset"]
 
 def get_kext_info(buf: bytes, m: dict, pl: dict, bid: str):
     for it in pl["_PrelinkInfoDictionary"]:
@@ -625,8 +599,8 @@ def main():
             hdr_fo = rl.va_to_off(m_dst["segs"], ek["load_addr"])
             strip_evicted_kext_header_inplace(out, hdr_fo)
 
-    bridge_code, off_noop, off_call = compile_d2255_bridge()
-    print(f"  [+] Compiled D2255 I2C GPIO bridge: {len(bridge_code)} B (noop=+0x{off_noop:x}, call=+0x{off_call:x})")
+    bridge_code, off_noop, off_call = load_d2255_bridge()
+    print(f"  [+] Verified pinned D2255 I2C GPIO bridge: {len(bridge_code)} B (noop=+0x{off_noop:x}, call=+0x{off_call:x})")
 
     gptp_t = evict["com.apple.plugin.IOgPTPPlugin"]["segs"]["__TEXT"]
     assert gptp_t["va"] == 0xFFFFFFF005509500 and ((gptp_t["filesize"] + 63) & ~63) == 0x1B580
